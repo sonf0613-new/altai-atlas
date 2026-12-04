@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Листы карты 1911 года и участки из книги Соболева на современной карте Алтайского края">
+<meta http-equiv="refresh" content="0; url=../site/index.html" data-template-only>
+<title>Переселенческие участки Алтая · 1911</title>
+<style>/* {{ATLAS_CSS}} */</style>
+</head>
+<body>
+<section id="altai-atlas" aria-label="Интерактивная карта переселенческих участков Алтая">
+  <header class="atlas-header">
+    <div>
+      <h1>Переселенческие участки Алтая</h1>
+      <p>Карта Томской губернии, 1911 · 8 листов</p>
+    </div>
+    <div class="atlas-views" aria-label="Область карты">
+      <button class="btn" type="button" data-view="krai" aria-pressed="false">Весь край</button>
+      <select id="altai-sheet" class="form-select" aria-label="Выбрать лист исторической карты"><option value="">Листы 1911 года</option><option value="historical">Все восемь листов</option></select>
+    </div>
+  </header>
+  <div class="atlas-layout">
+    <div class="atlas-main">
+      <div class="atlas-map" aria-label="Карта Алтайского края и соседних территорий">
+        <svg class="atlas-geography" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">
+          <path class="atlas-region-fill" />
+          <path class="atlas-roads" />
+          <path class="atlas-rivers" />
+          <path class="atlas-water" />
+          <path class="atlas-districts atlas-districts-soft" />
+          <g class="atlas-sheet"></g>
+          <path class="atlas-districts atlas-districts-strong" />
+          <path class="atlas-region-line" />
+          <g class="atlas-shapes" />
+        </svg>
+        <div class="atlas-labels" aria-hidden="true"></div>
+        <div class="atlas-pins" aria-label="Положения участков"></div>
+        <div class="atlas-map-controls">
+          <button class="btn" type="button" data-zoom="1" aria-label="Приблизить карту">+</button>
+          <button class="btn" type="button" data-zoom="-1" aria-label="Отдалить карту">−</button>
+        </div>
+        <div class="atlas-scale" aria-hidden="true"><span></span><b></b></div>
+        <div class="atlas-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+        <div class="atlas-map-readout" aria-hidden="true" hidden></div>
+      </div>
+      <div class="atlas-controls">
+        <div class="atlas-opacity">
+          <label for="altai-opacity">Слой 1911 года</label>
+          <input id="altai-opacity" class="form-range" aria-label="Непрозрачность карты 1911 года" type="range" min="0" max="100" value="73">
+          <output class="tabular-nums" for="altai-opacity">73%</output>
+        </div>
+        <div class="atlas-legend" aria-label="Условные обозначения">
+          <span><i class="plot-key"></i>Граница участка</span>
+          <span><i class="plot-key atlas-uncertain-key"></i>Предположительный контур</span>
+          <span><i class="point-key"></i>Положение участка</span>
+          <span><i class="region-key"></i>Граница края</span>
+        </div>
+      </div>
+    </div>
+    <aside class="atlas-side" aria-label="Указатель участков">
+      <div class="atlas-detail card" hidden></div>
+      <div class="atlas-index">
+        <div class="atlas-index-head"><h2>Участки</h2><output class="atlas-count"></output></div>
+        <label class="atlas-search-label" for="altai-search">Название, селение или номер</label>
+        <input id="altai-search" class="form-control" type="search" placeholder="Например, 443 или Суетка" autocomplete="off">
+        <div class="atlas-list" aria-label="Найденные участки"></div>
+      </div>
+      <p class="atlas-help text-small text-muted">Наведите указатель на участок или его метку. Нажатие закрепляет карточку.</p>
+    </aside>
+  </div>
+  <footer class="atlas-sources" aria-labelledby="atlas-sources-title">
+    <h2 id="atlas-sources-title">Основные источники</h2>
+    <ul class="atlas-source-links">
+      <li><a data-source="map" target="_blank" rel="noopener noreferrer">Карта Томской губернии, 1911</a></li>
+      <li><a data-source="book" target="_blank" rel="noopener noreferrer">Книга под редакцией В. Н. Соболева, 1913 (PDF)</a></li>
+      <li><a href="https://elib.rgo.ru/handle/123456789/217596" target="_blank" rel="noopener noreferrer">Список населённых мест Томской губернии, 1911</a></li>
+      <li><a href="https://elib.tomsk.ru/purl/1-41534/" target="_blank" rel="noopener noreferrer">Сборник В. Я. Нагнибеды, вып. 1, 1913</a></li>
+      <li><a href="https://sun.tsu.ru/mminfo/000245182/" target="_blank" rel="noopener noreferrer">Список населённых мест Сибирского края, т. I, 1928</a></li>
+      <li><a href="https://inv.velikie.org/doc/did365/page1.htm" target="_blank" rel="noopener noreferrer">Указатель по Томской епархии, 1914</a></li>
+      <li><a href="https://altarchives.ru/stocks/441333879" target="_blank" rel="noopener noreferrer">ГААК · фонд 29</a></li>
+      <li><a href="https://altarchives.ru/stocks/441335799" target="_blank" rel="noopener noreferrer">ГААК · планы участков, фонд 50</a></li>
+      <li><a href="https://altarchives.ru/stocks/441350439" target="_blank" rel="noopener noreferrer">ГААК · фонд 233</a></li>
+      <li><a href="https://archtomsk.tomica.ru/" target="_blank" rel="noopener noreferrer">Каталог ГАТО</a></li>
+      <li><a href="https://docs.historyrussia.org/ru/nodes/87150-dokumenty?page=2" target="_blank" rel="noopener noreferrer">Документы о границе Алтая и Казахстана, 1920-е</a></li>
+      <li><a data-source="boundary" target="_blank" rel="noopener noreferrer">Современная граница края · OpenStreetMap</a></li>
+    </ul>
+    <details>
+      <summary>Листы карты, охват указателя и точность привязки</summary>
+      <p>Исторический слой охватывает Алтайский край и соседние территории на восьми листах <a href="https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/4_2.jpg" target="_blank" rel="noopener noreferrer">IV–2</a> · <a href="https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/4_3.jpg" target="_blank" rel="noopener noreferrer">IV–3</a> · <a href="https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/5_1.jpg" target="_blank" rel="noopener noreferrer">V–1</a> · <a href="https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/5_2.jpg" target="_blank" rel="noopener noreferrer">V–2</a> · <a href="https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/5_3.jpg" target="_blank" rel="noopener noreferrer">V–3</a> · <a href="https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/5_4.jpg" target="_blank" rel="noopener noreferrer">V–4</a> · <a href="https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/6_2.jpg" target="_blank" rel="noopener noreferrer">VI–2</a> · <a href="https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/6_3.jpg" target="_blank" rel="noopener noreferrer">VI–3</a>.</p>
+      <p>Границы обведены по сканам карты 1911 года. На обрезах и там, где межа читается частично, показаны видимые отрезки. Точки привязаны к напечатанному номеру или сопоставленной подписи. На историческом слое есть также номера без карточек.</p>
+      <p>Для номеров 67 и 75–79 Бийского уезда на листе V–3 и 164–165 Кузнецкого уезда на листе V–4 связь со строками книги пока не подтверждена. В каталоге ГАТО есть описания дел <a href="https://archtomsk.tomica.ru/object/1337322" target="_blank" rel="noopener noreferrer">ф. 239, оп. 1, д. 67 «Список переселенческих, запасных, дворянских и хуторских земельных участков Бийского уезда за 1911 год»</a> и <a href="https://archtomsk.tomica.ru/object/1337092" target="_blank" rel="noopener noreferrer">ф. 239, оп. 1, д. 66 «Списки переселенческих, запасных, дворянских, хуторских земельных участков Томской губернии за 1911 год»</a>. Сканы в каталоге отсутствуют.</p>
+      <p>Сканы совмещены с современной картой по 95 опорным точкам. Среднеквадратическое расхождение при контрольной проверке — около 1,5 км. Продолжения листов совмещены по печатным рамкам и по опорным точкам в зоне старой подложки. На удалённых краях их положение приблизительное.</p>
+      <p class="atlas-evidence-coverage" hidden></p>
+    </details>
+  </footer>
+  <noscript>Для работы карты включите JavaScript.</noscript>
+<script type="application/json" id="altai-atlas-data">/* {{ATLAS_DATA}} */</script>
+<script>/* {{ATLAS_JS}} */</script>
+</section>
+
+</body>
+</html>
