@@ -16,23 +16,29 @@
       <p>Карта Томской губернии, 1911 · 8 листов</p>
     </div>
     <div class="atlas-views" aria-label="Область карты">
-      <button class="btn" type="button" data-view="krai" aria-pressed="false">Весь край</button>
-      <select id="altai-sheet" class="form-select" aria-label="Выбрать лист исторической карты"><option value="">Листы 1911 года</option><option value="historical">Все восемь листов</option></select>
+      <button class="btn" type="button" data-view="krai" aria-pressed="true">Весь край</button>
+      <button class="btn" type="button" data-view="historical" aria-pressed="false">Все листы</button>
+      <select id="altai-sheet" class="form-select" aria-label="Выбрать лист исторической карты"><option value="">Листы 1911 года</option><option value="historical">Все листы</option></select>
     </div>
   </header>
   <div class="atlas-layout">
     <div class="atlas-main">
       <div class="atlas-map" aria-label="Карта Алтайского края и соседних территорий">
         <svg class="atlas-geography" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">
-          <path class="atlas-region-fill" />
-          <path class="atlas-roads" />
-          <path class="atlas-rivers" />
-          <path class="atlas-water" />
-          <path class="atlas-districts atlas-districts-soft" />
-          <g class="atlas-sheet"></g>
-          <path class="atlas-districts atlas-districts-strong" />
+          <defs>
+            <clipPath id="altai-krai-clip"><path class="atlas-region-clip" clip-rule="evenodd" /></clipPath>
+          </defs>
+          <g class="atlas-map-layers" clip-path="url(#altai-krai-clip)" pointer-events="none">
+            <path class="atlas-region-fill" fill-rule="evenodd" />
+            <path class="atlas-roads" />
+            <path class="atlas-rivers" />
+            <path class="atlas-water" />
+            <path class="atlas-districts atlas-districts-soft" />
+            <g class="atlas-sheet"></g>
+            <path class="atlas-districts atlas-districts-strong" />
+            <g class="atlas-shapes"></g>
+          </g>
           <path class="atlas-region-line" />
-          <g class="atlas-shapes" />
         </svg>
         <div class="atlas-labels" aria-hidden="true"></div>
         <div class="atlas-pins" aria-label="Положения участков"></div>

@@ -13,6 +13,8 @@
   const search = $('#altai-search');
   const readout = $('.atlas-map-readout');
   const layer = $('.atlas-sheet');
+  const mapLayers = $('.atlas-map-layers');
+  const regionFill = $('.atlas-region-fill');
   const sheetSelector = $('#altai-sheet');
   const exampleOrder = ['443', '436', '444', '435'];
   const scaleText = $('.atlas-scale b');
@@ -24,10 +26,7 @@
     option.textContent = 'Лист ' + data.sheetNames[key];
     sheetSelector.append(option);
   }
-  sheetSelector.addEventListener('change', () => {
-    const key = sheetSelector.value || 'krai';
-    frame(views[key], key);
-  });
+  sheetSelector.addEventListener('change', () => selectView(sheetSelector.value || 'krai'));
   const formatNumber = Intl.NumberFormat('ru-RU');
   const sorted = [...data.figures].sort((a, b) => a.title.localeCompare(b.title, 'ru'));
   const mapOrder = [...sorted].sort((a, b) => {
@@ -41,6 +40,7 @@
   let width = 0, height = 0;
   let camera = {x:0, y:0, scale:11};
   let view = 'krai';
+  let fitOverview = true;
   let pinned = null;
   let hover = null;
   let presented = undefined;
@@ -76,8 +76,15 @@
   const bookCount = sorted.filter(record => record.page).length;
   evidenceCoverage.textContent = `Карточек с замкнутым контуром — ${outlines.length} из ${sorted.length}.${uncertainCoverage}${partialCoverage} Карточек с дополнительными сведениями или архивными делами — ${sitesWithEvidence.length}. Со ссылкой на книгу Соболева — ${bookCount}.`;
   evidenceCoverage.hidden = false;
-  $('.atlas-region-fill').setAttribute('d', data.region);
+  regionFill.setAttribute('d', data.region);
+  $('.atlas-region-clip').setAttribute('d', data.region);
   $('.atlas-region-line').setAttribute('d', data.region);
+  const insideKrai = ([x, y]) => regionFill.isPointInFill(new DOMPoint(x, y));
+  const kraiPins = new Set(sorted.filter(record => insideKrai(record.xy)).map(record => record.key));
+  const isKraiPlot = key => kraiPins.has(key) || Object.hasOwn(data.kraiPlotBounds, key);
+  const kraiRecords = sorted.filter(record => isKraiPlot(record.key));
+  const kraiCities = data.cities.filter(([, x, y]) => insideKrai([x, y]));
+  const kraiLabels = data.labels.filter(([, x, y]) => insideKrai([x, y]));
   $('.atlas-water').setAttribute('d', data.water);
   $('.atlas-rivers').setAttribute('d', data.rivers);
   $('.atlas-roads').setAttribute('d', data.roads);
@@ -140,27 +147,32 @@
     const old = width;
     width = map.clientWidth;
     height = map.clientHeight;
-    if (view && views[view]) frame(views[view], view);
+    if (fitOverview) frame(views[view]);
     else {
       if (old && width) camera.scale *= old / width;
       queuePaint();
     }
   }
 
-  function setViewKey(key) {
+  function selectView(key) {
+    const regionChanged = (view === 'krai') !== (key === 'krai');
     view = key;
-    sheetSelector.value = key === 'historical' || Object.hasOwn(data.sheetViews,key) ? key : '';
+    fitOverview = true;
+    sheetSelector.value = key === 'krai' ? '' : key;
     root.querySelectorAll('[data-view]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.view === key));
     });
+    if (key === 'krai') mapLayers.setAttribute('clip-path', 'url(#altai-krai-clip)');
+    else mapLayers.removeAttribute('clip-path');
+    if (regionChanged) renderIndex();
+    frame(views[key]);
   }
 
-  function frame(bounds, key = null) {
+  function frame(bounds) {
     const [x0, y0, x1, y1] = bounds;
     const margin = 1.10;
     const scale = Math.max((x1-x0) / Math.max(width-20,1), (y1-y0) / Math.max(height-20,1)) * margin;
     camera = {x:(x0+x1)/2, y:(y0+y1)/2, scale:Math.max(scale, .17)};
-    setViewKey(key);
     queuePaint();
   }
 
@@ -170,7 +182,7 @@
     camera.x += (previousX - width/2) * camera.scale - (nextX - width/2) * scale;
     camera.y += (previousY - height/2) * camera.scale - (nextY - height/2) * scale;
     camera.scale = scale;
-    setViewKey(null);
+    fitOverview = false;
     queuePaint();
   }
 
@@ -181,16 +193,21 @@
     const y = camera.y - height * camera.scale / 2;
     svg.setAttribute('viewBox', [x,y,width*camera.scale,height*camera.scale].join(' '));
     const occupied = [];
+    const regional = view === 'krai';
     const active = hover || pinned;
     const order = active ? [records.get(active), ...mapOrder.filter(record => record.key !== active)] : mapOrder;
     for (const record of order) {
-      const [sx, sy] = screen(...record.xy);
       const button = pinNodes.get(record.key);
+      if (!matchIds.has(record.key) || (regional && !kraiPins.has(record.key))) {
+        button.hidden = true;
+        continue;
+      }
+      const [sx, sy] = screen(...record.xy);
       const isActive = record.key === active;
       const caption = Boolean(isActive || (camera.scale < 4.4 && record.featured) || camera.scale < 2.7);
       const markWidth = caption ? Math.max(27,10 + record.num.length*6) : 19;
       const room = !occupied.some(([mx,my,mw]) => Math.abs(mx-sx) < (mw+markWidth)/2 && Math.abs(my-sy)<20);
-      const visible = matchIds.has(record.key) && inside(sx,sy,11) && (isActive || room);
+      const visible = inside(sx,sy,11) && (isActive || room);
       button.hidden = !visible;
       if (!visible) continue;
       occupied.push([sx,sy,markWidth]);
@@ -202,7 +219,7 @@
 
     const labelFragment = document.createDocumentFragment();
     const textBounds = [];
-    for (const [name, lx, ly, priority] of data.cities) {
+    for (const [name, lx, ly, priority] of (regional ? kraiCities : data.cities)) {
       if (camera.scale > 11 && priority < 3) continue;
       if (camera.scale > 4.6 && priority < 2) continue;
       if (camera.scale > 1.9 && priority < 1) continue;
@@ -217,7 +234,7 @@
       textBounds.push([sx,rightEdge,sy]);
     }
     if (Number(opacity.value) < 95) {
-      for (const [name, lx, ly] of data.labels) {
+      for (const [name, lx, ly] of (regional ? kraiLabels : data.labels)) {
         const [sx, sy] = screen(lx,ly);
         if (!inside(sx,sy,42) || occupied.some(([mx,my])=>Math.abs(mx-sx) < 63 && Math.abs(my-sy)<13)) continue;
         if (textBounds.some(([l,r,t])=>l<sx+36 && r>sx-36 && Math.abs(t-sy)<13)) continue;
@@ -246,7 +263,7 @@
 
   function show() {
     const active = hover || pinned;
-    const presentation = (active || '') + ':' + (active === pinned ? 'pinned' : 'preview');
+    const presentation = [active, active === pinned ? 'pinned' : 'preview', view === 'krai'].join(':');
     readout.hidden = !hover;
     if (hover) {
       const record = records.get(hover);
@@ -325,6 +342,7 @@
       addLink(links,'Лист ' + data.sheetNames[sheet],urls.sheets[sheet]);
     }
     for (const key of record.contourPeers ?? []) {
+      if (view === 'krai' && !isKraiPlot(key)) continue;
       const other = records.get(key);
       const button = make('button', 'btn', 'Карточка № ' + other.num, links);
       button.type = 'button';
@@ -414,15 +432,17 @@
   }
 
   function pick(num, move = false) {
-    if (!records.has(num)) return;
+    if (!records.has(num) || (view === 'krai' && !isKraiPlot(num))) return;
     pinned = num;
     hover = null;
     const record = records.get(num);
     if (move) {
-      const bounds = record.bounds.map((value,index)=>value+(index<2?-90:90));
+      const clipped = view === 'krai' && data.kraiPlotBounds[num];
+      const bounds = (clipped || record.bounds).map((value,index)=>value+(index<2?-90:90));
       const focused = Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]) > 250;
-      if (focused) frame(bounds);
-      else frame([record.xy[0]-130,record.xy[1]-130,record.xy[0]+130,record.xy[1]+130]);
+      const [x, y] = clipped ? [(clipped[0]+clipped[2])/2, (clipped[1]+clipped[3])/2] : record.xy;
+      fitOverview = false;
+      frame(focused ? bounds : [x-130,y-130,x+130,y+130]);
     }
     show();
     updateListState();
@@ -452,7 +472,8 @@
 
   function renderIndex() {
     const tokens = normalize(search.value.replace(/№\s*/gu, '')).split(/\s+/).filter(Boolean);
-    matches = sorted.filter(record => {
+    const available = view === 'krai' ? kraiRecords : sorted;
+    matches = available.filter(record => {
       const settlementNames = record.settlements?.flatMap(place => place.names).join(' ');
       const description = normalize([record.title,record.entry,record.village,settlementNames,record.near,record.aliases,record.society,record.volost,record.county + ' уезд',data.sheetNames[record.sheet]].join(' '));
       const bookMatch = token => record.groupMembers?.some(member => member.id === token) ?? rangeIncludes(record.id,token);
@@ -462,7 +483,7 @@
     if (!matchIds.has(pinned)) pinned = null;
     if (!matchIds.has(hover)) hover = null;
     for (const [key,path] of paths) path.style.display = matchIds.has(key) ? '' : 'none';
-    $('.atlas-count').value = tokens.length ? matches.length+' из '+sorted.length : String(sorted.length);
+    $('.atlas-count').value = tokens.length ? matches.length+' из '+available.length : String(available.length);
     const items = document.createDocumentFragment();
     for (const record of matches) {
       const button = make('button','atlas-row',undefined,items);
@@ -488,9 +509,7 @@
     const target = event.target.closest('[data-pick]');
     if (target) pick(target.dataset.pick, true);
   });
-  root.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{
-    frame(views[button.dataset.view],button.dataset.view);
-  }));
+  root.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>selectView(button.dataset.view)));
   root.querySelectorAll('[data-zoom]').forEach(button=>button.addEventListener('click',()=>{
     zoom(camera.scale * (Number(button.dataset.zoom)>0 ? .71 : 1.41), width/2, height/2);
   }));
