@@ -1,0 +1,89 @@
+[
+  {
+    "path": "map-1911/4_2.jpg",
+    "url": "https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/4_2.jpg",
+    "bytes": 4652173,
+    "sha256": "462876b6cc284c438843ce5abfa3339cd85e64bfe9c13676123ef1a6b87cb297",
+    "pixels": [
+      4554,
+      3360
+    ]
+  },
+  {
+    "path": "map-1911/4_3.jpg",
+    "url": "https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/4_3.jpg",
+    "bytes": 5670438,
+    "sha256": "2440f625b030052d9c9827a722681a0845355c80c1077dca664a49de7955cf92",
+    "pixels": [
+      4637,
+      3487
+    ]
+  },
+  {
+    "path": "map-1911/5_1.jpg",
+    "url": "https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/5_1.jpg",
+    "bytes": 2873344,
+    "sha256": "6f76aa3fac62ab29912811e36b2450f629c03740f0ceeaf4c300ab518c87fb00",
+    "pixels": [
+      4446,
+      3462
+    ]
+  },
+  {
+    "path": "map-1911/5_2.jpg",
+    "url": "https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/5_2.jpg",
+    "bytes": 4623099,
+    "sha256": "4c1f047b4b91a37bce93dd84db1ef82c3d93feef0b34c200e6268ee30bc20745",
+    "pixels": [
+      4584,
+      3444
+    ]
+  },
+  {
+    "path": "map-1911/5_3.jpg",
+    "url": "https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/5_3.jpg",
+    "bytes": 4961677,
+    "sha256": "2dd67543122b86786b282544dff6c62564ebfa96d5c9b1c685556212034d5002",
+    "pixels": [
+      4479,
+      3462
+    ]
+  },
+  {
+    "path": "map-1911/5_4.jpg",
+    "url": "https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/5_4.jpg",
+    "bytes": 4132971,
+    "sha256": "986b18920fce1ba097418cf9304d01444954d481f8e009e00eab727f5a358f15",
+    "pixels": [
+      4416,
+      3486
+    ]
+  },
+  {
+    "path": "map-1911/6_2.jpg",
+    "url": "https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/6_2.jpg",
+    "bytes": 3796415,
+    "sha256": "8dd5ed2ad069caecb6a6ad79330c24d31cd36990f85f2e5fbd3269119b38e3ea",
+    "pixels": [
+      4422,
+      3462
+    ]
+  },
+  {
+    "path": "map-1911/6_3.jpg",
+    "url": "https://kartolog.ru/wp-content/gallery/Karta_Tomskoy_gubernii_1911/6_3.jpg",
+    "bytes": 5093193,
+    "sha256": "d05ee107f6b6f97f2a2a464c8c3bc7d7a93f318147dfc104f7c438265494fd4b",
+    "pixels": [
+      4383,
+      3486
+    ]
+  },
+  {
+    "path": "sobolev-1913.pdf",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/%D0%A1%D0%BE%D0%B1%D0%BE%D0%BB%D0%B5%D0%B2_%D0%92.%D0%9D._%D0%9A%D0%BD%D0%B8%D0%B3%D0%B0_%D0%BE%D0%B1%D1%80%D0%B0%D0%B7%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F_%D0%BF%D0%B5%D1%80%D0%B5%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D1%85_%D1%83%D1%87%D0%B0%D1%81%D1%82%D0%BA%D0%BE%D0%B2_1885-1912_%D0%B3%D0%B3._%281913%29.pdf",
+    "bytes": 78877587,
+    "sha256": "fcb0bbbcec39633e1b4208779a335be668c94c8245167f7574dc3bf7cfd26c38",
+    "pages": 556
+  }
+]
