@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Листы карты 1911 года и участки из книги Соболева на современной карте Алтайского края">
+<meta name="description" content="Листы карты 1911 года, переселенческие участки и исторические церковные приходы Алтая">
 <meta http-equiv="refresh" content="0; url=../site/index.html" data-template-only>
 <title>Переселенческие участки Алтая · 1911</title>
 <style>/* {{ATLAS_CSS}} */</style>
@@ -42,6 +42,7 @@
         </svg>
         <div class="atlas-labels" aria-hidden="true"></div>
         <div class="atlas-pins" aria-label="Положения участков"></div>
+        <div class="atlas-pins atlas-parish-pins" aria-label="Положения приходов" hidden></div>
         <div class="atlas-map-controls">
           <button class="btn" type="button" data-zoom="1" aria-label="Приблизить карту">+</button>
           <button class="btn" type="button" data-zoom="-1" aria-label="Отдалить карту">−</button>
@@ -56,6 +57,10 @@
           <input id="altai-opacity" class="form-range" aria-label="Непрозрачность карты 1911 года" type="range" min="0" max="100" value="73">
           <output class="tabular-nums" for="altai-opacity">73%</output>
         </div>
+        <label class="atlas-parish-toggle">
+          <input id="altai-parishes" type="checkbox" autocomplete="off" aria-controls="altai-parish-index">
+          <i class="atlas-parish-dot" aria-hidden="true"></i> Приходы
+        </label>
         <div class="atlas-legend" aria-label="Условные обозначения">
           <span><i class="plot-key"></i>Граница участка</span>
           <span><i class="plot-key atlas-uncertain-key"></i>Предположительный контур</span>
@@ -64,13 +69,19 @@
         </div>
       </div>
     </div>
-    <aside class="atlas-side" aria-label="Указатель участков">
+    <aside class="atlas-side" aria-label="Указатель карты">
       <div class="atlas-detail card" hidden></div>
       <div class="atlas-index">
         <div class="atlas-index-head"><h2>Участки</h2><output class="atlas-count"></output></div>
         <label class="atlas-search-label" for="altai-search">Название, селение или номер</label>
         <input id="altai-search" class="form-control" type="search" placeholder="Например, 443 или Суетка" autocomplete="off">
         <div class="atlas-list" aria-label="Найденные участки"></div>
+      </div>
+      <div id="altai-parish-index" class="atlas-index" hidden>
+        <div class="atlas-index-head"><h2>Приходы</h2><output class="atlas-count" for="altai-parish-search"></output></div>
+        <label class="atlas-search-label" for="altai-parish-search">Селение, волость или церковь</label>
+        <input id="altai-parish-search" class="form-control" type="search" placeholder="Например, Тальменка" autocomplete="off">
+        <div class="atlas-list" aria-label="Найденные приходы"></div>
       </div>
       <p class="atlas-help text-small text-muted">Наведите указатель на участок или его метку. Нажатие закрепляет карточку.</p>
     </aside>
@@ -98,6 +109,16 @@
       <p>Для номеров 67 и 75–79 Бийского уезда на листе V–3 и 164–165 Кузнецкого уезда на листе V–4 связь со строками книги пока не подтверждена. В каталоге ГАТО есть описания дел <a href="https://archtomsk.tomica.ru/object/1337322" target="_blank" rel="noopener noreferrer">ф. 239, оп. 1, д. 67 «Список переселенческих, запасных, дворянских и хуторских земельных участков Бийского уезда за 1911 год»</a> и <a href="https://archtomsk.tomica.ru/object/1337092" target="_blank" rel="noopener noreferrer">ф. 239, оп. 1, д. 66 «Списки переселенческих, запасных, дворянских, хуторских земельных участков Томской губернии за 1911 год»</a>. Сканы в каталоге отсутствуют.</p>
       <p>Сканы совмещены с современной картой по 95 опорным точкам. Среднеквадратическое расхождение при контрольной проверке — около 1,5 км. Продолжения листов совмещены по печатным рамкам и по опорным точкам в зоне старой подложки. На удалённых краях их положение приблизительное.</p>
       <p class="atlas-evidence-coverage" hidden></p>
+    </details>
+    <details>
+      <summary>Источники слоя «Приходы»</summary>
+      <p>Дела фонда 144 ГААК взяты из <a href="https://docs.google.com/spreadsheets/d/1t2CVQow3elh97btbJL0B_wvHrpZ4GUlJ4irmw2cx4bM/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">таблицы метрических книг</a>. Названия, волости и уезды приведены по заголовкам дел. Для сборных дел указаны только прямо названные приходы.</p>
+      <p>В карточках указаны сведения из <a href="https://www.elib.tomsk.ru/purl/1-1110/" target="_blank" rel="noopener noreferrer">справочной книги Томской епархии 1914 года</a>, <a href="https://www.elib.tomsk.ru/page/25784/" target="_blank" rel="noopener noreferrer">Томских епархиальных ведомостей</a> и других источников. Пины показывают приблизительное положение селений. Для координат использованы <a href="https://asp.altaigen.ru/altaimap/" target="_blank" rel="noopener noreferrer">карта «Алтай-генеалогия»</a> и <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>.</p>
+      <p class="atlas-parish-coverage" hidden></p>
+      <details class="atlas-parish-unlinked" hidden>
+        <summary>Строки таблицы без привязки к приходу</summary>
+        <ul class="atlas-evidence-list atlas-parish-cases"></ul>
+      </details>
     </details>
   </footer>
   <noscript>Для работы карты включите JavaScript.</noscript>

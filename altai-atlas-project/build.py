@@ -10,6 +10,7 @@ def main():
     source = project / 'src'
     output = project / 'site' / 'index.html'
     data = json.loads((source / 'atlas-data.json').read_text(encoding='utf-8'))
+    data['parishes'] = json.loads((source / 'parishes.json').read_text(encoding='utf-8'))
 
     for tile in data['images']:
         image = (source / tile['url']).read_bytes()

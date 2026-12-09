@@ -11,6 +11,11 @@
   const labels = $('.atlas-labels');
   const list = $('.atlas-list');
   const search = $('#altai-search');
+  const parishToggle = $('#altai-parishes');
+  const parishPins = $('.atlas-parish-pins');
+  const parishIndex = $('#altai-parish-index');
+  const parishSearch = $('#altai-parish-search');
+  const parishList = parishIndex.querySelector('.atlas-list');
   const readout = $('.atlas-map-readout');
   const layer = $('.atlas-sheet');
   const mapLayers = $('.atlas-map-layers');
@@ -37,6 +42,9 @@
   const records = new Map(sorted.map(record => [record.key, record]));
   const paths = new Map();
   const pinNodes = new Map();
+  const parishes = data.parishes.entries;
+  const parishRecords = new Map(parishes.map(record => [record.id, record]));
+  const parishNodes = new Map();
   let width = 0, height = 0;
   let camera = {x:0, y:0, scale:11};
   let view = 'krai';
@@ -46,6 +54,8 @@
   let presented = undefined;
   let matches = sorted;
   let matchIds = new Set(matches.map(record => record.key));
+  let selectedParish = null;
+  let parishMatches = [];
   let animation = 0;
 
   function make(tag, name, text, parent) {
@@ -76,6 +86,16 @@
   const bookCount = sorted.filter(record => record.page).length;
   evidenceCoverage.textContent = `Карточек с замкнутым контуром — ${outlines.length} из ${sorted.length}.${uncertainCoverage}${partialCoverage} Карточек с дополнительными сведениями или архивными делами — ${sitesWithEvidence.length}. Со ссылкой на книгу Соболева — ${bookCount}.`;
   evidenceCoverage.hidden = false;
+  const parishCoverage = $('.atlas-parish-coverage');
+  const {pins: mappedParishes, parishes: parishCount, matched: matchedCases, rows: sourceRows} = data.parishes.coverage;
+  parishCoverage.textContent = `${formatNumber.format(mappedParishes)} карточек с координатами, ${formatNumber.format(parishCount - mappedParishes)} — в указателе без метки. Привязано ${formatNumber.format(matchedCases)} из ${formatNumber.format(sourceRows)} строк таблицы.`;
+  parishCoverage.hidden = false;
+  const unlinked = $('.atlas-parish-unlinked');
+  const unlinkedList = unlinked.querySelector('ul');
+  for (const {title, url} of data.parishes.unresolved) {
+    addLink(make('li', '', undefined, unlinkedList), title || 'Карточка дела ГААК', url);
+  }
+  unlinked.hidden = !data.parishes.unresolved.length;
   regionFill.setAttribute('d', data.region);
   $('.atlas-region-clip').setAttribute('d', data.region);
   $('.atlas-region-line').setAttribute('d', data.region);
@@ -85,6 +105,13 @@
   const kraiRecords = sorted.filter(record => isKraiPlot(record.key));
   const kraiCities = data.cities.filter(([, x, y]) => insideKrai([x, y]));
   const kraiLabels = data.labels.filter(([, x, y]) => insideKrai([x, y]));
+  const mercator = degrees => Math.asinh(Math.tan(degrees * Math.PI / 180));
+  for (const record of parishes) {
+    if (!record.coordinates) continue;
+    const [lon, lat] = record.coordinates;
+    record.xy = [(lon - 82.5) * 1000, (mercator(53) - mercator(lat)) * 180000 / Math.PI];
+    record.inKrai = insideKrai(record.xy);
+  }
   $('.atlas-water').setAttribute('d', data.water);
   $('.atlas-rivers').setAttribute('d', data.rivers);
   $('.atlas-roads').setAttribute('d', data.roads);
@@ -165,6 +192,7 @@
     if (key === 'krai') mapLayers.setAttribute('clip-path', 'url(#altai-krai-clip)');
     else mapLayers.removeAttribute('clip-path');
     if (regionChanged) renderIndex();
+    if (parishToggle.checked) renderParishIndex();
     frame(views[key]);
   }
 
@@ -216,6 +244,7 @@
       if (caption) button.dataset.caption = record.num;
       else delete button.dataset.caption;
     }
+    if (parishToggle.checked) paintParishes();
 
     const labelFragment = document.createDocumentFragment();
     const textBounds = [];
@@ -251,6 +280,7 @@
   }
 
   function setHover(num) {
+    if (selectedParish) return;
     const next = matchIds.has(num) ? num : null;
     if (hover === next) return;
     hover = next;
@@ -262,6 +292,17 @@
   }
 
   function show() {
+    if (selectedParish) {
+      const presentation = 'parish:' + selectedParish.id;
+      if (presented === presentation) return;
+      const previous = presented?.split(':')[0];
+      paths.get(previous)?.classList.remove('active');
+      pinNodes.get(previous)?.classList.remove('active');
+      presented = presentation;
+      readout.hidden = true;
+      showParish(selectedParish);
+      return;
+    }
     const active = hover || pinned;
     const presentation = [active, active === pinned ? 'pinned' : 'preview', view === 'krai'].join(':');
     readout.hidden = !hover;
@@ -277,6 +318,7 @@
     pinNodes.get(active)?.classList.add('active');
     presented = presentation;
     const record = records.get(active);
+    pane.classList.remove('atlas-parish-card');
     pane.hidden = !record;
     if (!record) {
       pane.replaceChildren();
@@ -297,9 +339,18 @@
         search.focus({preventScroll:true});
       });
     }
+    const bookRecord = record.page ? ' · Книга Соболева № ' + record.id : '';
+    make('p', 'atlas-records', 'Карта 1911 г. № ' + record.num + bookRecord, body);
+    if (record.earlyNumbers?.length) {
+      const numbers = make('div', 'atlas-records atlas-early-numbers', undefined, body);
+      for (const {number, source, reference} of record.earlyNumbers) {
+        const {label, url, citation} = data.earlyNumberSources[source];
+        const line = make('div', '', undefined, numbers);
+        addLink(line, `№ ${number} · ${label}`, url);
+        make('small', '', [citation, reference].filter(Boolean).join(' · '), line);
+      }
+    }
     if (record.entry) make('p','atlas-entry','«'+record.entry+'»',body);
-    const bookRecord = record.page ? 'Книга № ' + record.id : 'По карте 1911 года';
-    make('p','atlas-records','Карта № '+record.num+' · '+bookRecord,body);
     const pageStart = record.printed?.[0] ?? record.page*2-36;
     const pageEnd = record.printed?.[1] ?? (record.endPage || record.page)*2-35;
     const bookUrl = record.page ? urls.book+'#page='+record.page : '';
@@ -433,6 +484,7 @@
 
   function pick(num, move = false) {
     if (!records.has(num) || (view === 'krai' && !isKraiPlot(num))) return;
+    selectedParish = null;
     pinned = num;
     hover = null;
     const record = records.get(num);
@@ -455,12 +507,194 @@
     list.querySelectorAll('button').forEach(button => {
       button.setAttribute('aria-pressed',String(button.dataset.pick === pinned));
     });
+    parishList.querySelectorAll('button').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.parish === selectedParish?.id));
+    });
   }
 
   function normalize(text) {
     return String(text ?? '').toLocaleLowerCase('ru').replaceAll('ё','е').replaceAll('ѣ','е')
       .replaceAll('і','и').replace(/ъ(?=\W|$)/gu,'').replace(/[–—-]/g,' ').trim();
   }
+
+  function parishTitle(record) {
+    return record.church ? record.place + ' · ' + record.church : record.place;
+  }
+
+  function renderParishIndex() {
+    const tokens = normalize(parishSearch.value).split(/\s+/).filter(Boolean);
+    const available = parishes.filter(record => view !== 'krai' || record.inKrai || !record.xy);
+    parishMatches = available.filter(record => {
+      const description = normalize([parishTitle(record), ...record.names, ...record.volosts, ...record.counties,
+        record.directory?.parish, record.directory?.temple].join(' '));
+      return tokens.every(token => description.includes(token));
+    });
+    if (!parishMatches.includes(selectedParish)) selectedParish = null;
+    const items = document.createDocumentFragment();
+    for (const record of parishMatches) {
+      const row = make('button', 'atlas-row', undefined, items);
+      row.type = 'button';
+      row.dataset.parish = record.id;
+      row.setAttribute('aria-pressed', String(record === selectedParish));
+      make('span', 'atlas-row-name', record.place, row);
+      if (record.xy) make('i', 'atlas-parish-dot', undefined, row).setAttribute('aria-hidden', 'true');
+      else make('span', 'atlas-row-num', 'Без точки', row);
+      const description = [record.church, record.volosts.join(', '), record.counties.join(', ')].filter(Boolean).join(' · ');
+      if (description) make('span', 'atlas-row-alias', description, row);
+    }
+    if (!parishMatches.length) make('p', 'atlas-empty', 'Приходы не найдены.', items);
+    parishIndex.querySelector('output').value = tokens.length ? parishMatches.length + ' из ' + available.length : String(available.length);
+    parishList.replaceChildren(items);
+    show();
+    queuePaint();
+  }
+
+  function paintParishes() {
+    const occupied = [];
+    const visible = new Set();
+    const order = selectedParish ? [selectedParish, ...parishMatches.filter(record => record !== selectedParish)] : parishMatches;
+    for (const record of order) {
+      if (!record.xy) continue;
+      const [x, y] = screen(...record.xy);
+      if (!inside(x, y, 13) || occupied.some(([px, py]) => Math.abs(x - px) < 14 && Math.abs(y - py) < 14)) continue;
+      occupied.push([x, y]);
+      let button = parishNodes.get(record.id);
+      if (!button) {
+        button = make('button', 'atlas-pin atlas-parish-pin', undefined, parishPins);
+        button.type = 'button';
+        button.dataset.parish = record.id;
+        button.title = parishTitle(record);
+        button.setAttribute('aria-label', button.title);
+        make('i', 'atlas-parish-dot', undefined, button).setAttribute('aria-hidden', 'true');
+        parishNodes.set(record.id, button);
+      }
+      button.classList.toggle('active', record === selectedParish);
+      button.style.left = x + 'px';
+      button.style.top = y + 'px';
+      button.hidden = false;
+      visible.add(record.id);
+    }
+    for (const [id, button] of parishNodes) button.hidden = !visible.has(id);
+  }
+
+  function pickParish(record, move = false) {
+    pinned = hover = null;
+    selectedParish = record;
+    if (move && record.xy) {
+      const [x, y] = record.xy;
+      fitOverview = false;
+      frame([x - 240, y - 240, x + 240, y + 240]);
+    }
+    show();
+    updateListState();
+    queuePaint();
+    if (window.matchMedia('(max-width: 790px)').matches) {
+      pane.scrollIntoView({block:'nearest', behavior:'instant'});
+    }
+  }
+
+  function showParish(record) {
+    const body = document.createDocumentFragment();
+    const head = make('div', 'atlas-detail-top', undefined, body);
+    make('h3', '', record.place, head);
+    const close = make('button', 'btn atlas-unpin', '×', head);
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Закрыть карточку прихода');
+    close.addEventListener('click', () => {
+      selectedParish = null;
+      show();
+      updateListState();
+      const marker = parishNodes.get(record.id);
+      (marker && !marker.hidden ? marker : parishSearch).focus({preventScroll: true});
+    });
+    if (record.church) make('p', 'atlas-entry', record.church, body);
+    else make('p', 'atlas-detail-note', 'Название церкви уточняется.', body);
+    const facts = make('dl', '', undefined, body);
+    const fact = (label, value) => {
+      if (!value) return;
+      make('dt', '', label, facts);
+      make('dd', '', value, facts);
+    };
+    fact('Другие названия', record.names.join(', '));
+    fact('Волость по делам', record.volosts.join(', '));
+    fact('Уезд по делам', record.counties.join(', '));
+    if (record.directory) {
+      const {district, parish, temple, members} = record.directory;
+      fact('Приход в 1914 г.', [parish, district].filter(Boolean).join(' · '));
+      fact('Посвящение', temple);
+      if (members.length) {
+        const places = make('details', '', undefined, body);
+        make('summary', '', 'Селения прихода в 1914 г. (' + members.length + ')', places);
+        make('p', 'atlas-detail-note', members.join(' · '), places);
+      }
+    }
+    if (!record.xy) make('p', 'atlas-detail-note', 'Местоположение уточняется.', body);
+    const neighbors = record.xy ? parishMatches.filter(other => other !== record && other.coordinates &&
+      other.coordinates.every((value, dimension) => value === record.coordinates[dimension])) : [];
+    if (neighbors.length) {
+      const churches = make('details', 'atlas-evidence', undefined, body);
+      make('summary', '', 'Другие церкви в этой точке (' + neighbors.length + ')', churches);
+      const actions = make('div', 'atlas-detail-links', undefined, churches);
+      for (const other of neighbors) {
+        const button = make('button', 'btn', other.church || other.place, actions);
+        button.type = 'button';
+        button.addEventListener('click', () => pickParish(other));
+      }
+    }
+    const archives = make('section', 'atlas-evidence', undefined, body);
+    make('h4', '', 'Метрические книги', archives);
+    const groups = new Map();
+    for (const recordCase of record.cases) {
+      if (!groups.has(recordCase.archive)) groups.set(recordCase.archive, []);
+      groups.get(recordCase.archive).push(recordCase);
+    }
+    for (const [archive, cases] of groups) {
+      const group = make('details', '', undefined, archives);
+      group.open = archive === 'ГААК' || groups.size === 1;
+      make('summary', '', archive + ' · ' + cases.length, group);
+      const caseList = make('ul', 'atlas-evidence-list atlas-parish-cases', undefined, group);
+      for (const archiveCase of cases) {
+        const row = make('li', '', undefined, caseList);
+        const label = [archiveCase.ref, archiveCase.years].filter(Boolean).join(' · ');
+        addLink(row, label, archiveCase.url);
+        make('p', 'atlas-detail-note', [archiveCase.title, archiveCase.shared && 'Сборное дело',
+          archiveCase.scan && 'Оцифровано'].filter(Boolean).join(' · '), row);
+      }
+    }
+    const evidence = make('section', 'atlas-evidence', undefined, body);
+    make('h4', '', 'Источники', evidence);
+    const links = make('ul', 'atlas-evidence-list', undefined, evidence);
+    if (record.directory) addLink(make('li', '', undefined, links), 'Справочная книга Томской епархии, 1914 · указатель', record.directory.url);
+    for (const source of record.sources) {
+      const item = make('li', '', undefined, links);
+      if (source.text) make('p', '', source.text, item);
+      addLink(item, source.label, source.url);
+    }
+    if (record.location) addLink(make('li', '', undefined, links), record.location.label, record.location.url);
+    pane.classList.add('atlas-parish-card');
+    pane.hidden = false;
+    pane.replaceChildren(body);
+  }
+
+  parishToggle.addEventListener('change', () => {
+    parishPins.hidden = parishIndex.hidden = !parishToggle.checked;
+    list.closest('.atlas-index').hidden = parishToggle.checked;
+    $('.atlas-help').hidden = parishToggle.checked;
+    if (parishToggle.checked) renderParishIndex();
+    else {
+      selectedParish = null;
+      show();
+      queuePaint();
+    }
+  });
+  parishSearch.addEventListener('input', renderParishIndex);
+  parishSearch.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && parishMatches.length) pickParish(parishMatches[0], true);
+  });
+  parishList.addEventListener('click', event => {
+    const target = event.target.closest('[data-parish]');
+    if (target) pickParish(parishRecords.get(target.dataset.parish), true);
+  });
 
   function rangeIncludes(range, token) {
     if (!range || !/^\d+$/.test(token)) return false;
@@ -477,7 +711,12 @@
       const settlementNames = record.settlements?.flatMap(place => place.names).join(' ');
       const description = normalize([record.title,record.entry,record.village,settlementNames,record.near,record.aliases,record.society,record.volost,record.county + ' уезд',data.sheetNames[record.sheet]].join(' '));
       const bookMatch = token => record.groupMembers?.some(member => member.id === token) ?? rangeIncludes(record.id,token);
-      return tokens.every(token=>description.includes(token) || (rangeIncludes(record.num,token) && !(record.num === '702–712' && token === '705')) || bookMatch(token) || record.mapAliases?.includes(token));
+      return tokens.every(token =>
+        description.includes(token) ||
+        (rangeIncludes(record.num, token) && !(record.num === '702–712' && token === '705')) ||
+        bookMatch(token) || record.mapAliases?.includes(token) ||
+        record.earlyNumbers?.some(({number}) => String(number) === token)
+      );
     });
     matchIds = new Set(matches.map(record=>record.key));
     if (!matchIds.has(pinned)) pinned = null;
@@ -493,7 +732,9 @@
       make('span','atlas-row-name',record.title,button);
       make('span','atlas-row-num','№ '+record.num,button);
       const sub = record.featured && record.entry ? record.entry : record.village || record.volost;
-      make('span','atlas-row-alias',[sub,record.county ? record.county + ' уезд' : data.sheetNames[record.sheet]].filter(Boolean).join(' · '),button);
+      const earlyMatch = record.earlyNumbers?.find(({number}) => tokens.includes(String(number)));
+      const earlyLabel = earlyMatch && `№ ${earlyMatch.number} · ${data.earlyNumberSources[earlyMatch.source].label}`;
+      make('span','atlas-row-alias',[sub,record.county ? record.county + ' уезд' : data.sheetNames[record.sheet],earlyLabel].filter(Boolean).join(' · '),button);
     }
     if (!matches.length) make('p','atlas-empty','Участки не найдены.',items);
     list.replaceChildren(items);
@@ -572,17 +813,24 @@
   });
   map.addEventListener('click',event=>{
     if (dragged || event.target.closest('a, .atlas-map-controls')) return;
+    const parishTarget = event.target.closest('[data-parish]');
+    if (parishTarget) {
+      pickParish(parishRecords.get(parishTarget.dataset.parish));
+      return;
+    }
     const target = event.target.closest('[data-plot]');
     if (target) pick(target.dataset.plot);
-    else if (pinned) {
+    else if (pinned || selectedParish) {
       pinned = hover = null;
+      selectedParish = null;
       show();
       updateListState();
     }
   });
   root.addEventListener('keydown',event=>{
-    if (event.key === 'Escape' && (pinned || hover)) {
+    if (event.key === 'Escape' && (pinned || hover || selectedParish)) {
       pinned = hover = null;
+      selectedParish = null;
       show();
       updateListState();
     }
