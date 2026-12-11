@@ -899,13 +899,15 @@
       make('h4', '', 'Источники', evidence);
       const links = make('ul', 'atlas-evidence-list', undefined, evidence);
       if (record.directory) addLink(make('li', '', undefined, links), 'Справочная книга Томской епархии, 1914 · указатель', record.directory.url);
+      const locationKey = record.location?.url || record.location?.sourceId;
+      const isLocationSource = source => locationKey && (source.url || source.sourceId) === locationKey;
       for (const source of record.sources) {
         const item = make('li', '', undefined, links);
         if (source.text) make('p', '', source.text, item);
-        const label = source.url === record.location?.url ? source.label + ' и координаты селения' : source.label;
+        const label = isLocationSource(source) ? source.label + ' и координаты селения' : source.label;
         addLink(item, label, source.url);
       }
-      if (record.location && !record.sources.some(s => s.url === record.location.url)) {
+      if (record.location && !record.sources.some(isLocationSource)) {
         addLink(make('li', '', undefined, links), record.location.label, record.location.url);
       }
     }
