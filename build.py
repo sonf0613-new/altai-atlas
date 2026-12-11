@@ -37,6 +37,20 @@ def validate_data(data):
     parish_index = {row['id']: row for row in entries}
     if len(parish_index) != len(entries):
         raise ValueError('Повтор идентификатора прихода.')
+    sites = {}
+    for row in entries:
+        cases = row['cases']
+        if len({(c['archive'], c['ref'], c['url']) for c in cases}) != len(cases):
+            raise ValueError(f"Дело повторяется в одной карточке: {row['id']}")
+        if any(c.get('placeOnly') and not c.get('note') for c in cases):
+            raise ValueError(f"Нет пояснения к делу по селению: {row['id']}")
+        if not row.get('coordinates'):
+            continue
+        point = tuple(row['coordinates'])
+        names = {row['place'], *row['names']}
+        if point in sites and not sites[point].intersection(names):
+            raise ValueError(f"Разные селения привязаны к одной точке: {point}")
+        sites.setdefault(point, set()).update(names)
     for place in places:
         if place.get('parish1914'):
             directory = parish_index.get(place['parish1914'], {}).get('directory', {})
@@ -50,7 +64,7 @@ def validate_data(data):
         raise ValueError('В списке дел без привязки есть повторы или уже привязанные дела.')
     if any('scan' in case and type(case['scan']) is not bool for case in cases + unresolved):
         raise ValueError('Признак оцифровки должен быть логическим значением.')
-    counts = dict(parishes=len(entries), pins=sum(bool(row.get('coordinates')) for row in entries),
+    counts = dict(parishes=len(entries), pins=len(sites), unmapped=sum(not row.get('coordinates') for row in entries),
                   rows=len(matched) + len(unlinked), matched=len(matched), unresolved=len(unlinked),
                   additional=sum(case['url'] not in matched for case in cases),
                   indexed1914=sum(bool(row.get('directory')) for row in entries),
@@ -149,7 +163,8 @@ def main():
     validate_data(data)
     online, offline = prepare_images(source, data['images'], args.previews)
     # Для поиска нужны названия, координаты и состав приходов. Дела читаем при открытии карточки.
-    entries = [{k: v for k, v in row.items() if k != 'cases'} for row in parishes['entries']]
+    entries = [dict({k: v for k, v in row.items() if k != 'cases'}, caseCount=len(row['cases']))
+               for row in parishes['entries']]
     index = dict(parishes, entries=entries, url=versioned_url('parishes.json', raw_parishes))
     pages = {
         'offline.html': render(source, dict(data, images=offline)),

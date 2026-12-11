@@ -97,8 +97,8 @@
   evidenceCoverage.textContent = `Карточек с замкнутым контуром — ${outlines.length} из ${data.figures.length}.${uncertainCoverage}${partialCoverage} Карточек с дополнительными сведениями или архивными делами — ${sitesWithEvidence.length}. Со ссылкой на книгу Соболева — ${bookCount}.`;
   evidenceCoverage.hidden = false;
   const parishCoverage = $('.atlas-parish-coverage');
-  const {pins: mappedParishes, parishes: parishCount, matched: matchedCases, rows: sourceRows} = data.parishes.coverage;
-  parishCoverage.textContent = `${formatNumber.format(mappedParishes)} карточек с координатами, ${formatNumber.format(parishCount - mappedParishes)} — в указателе без метки. К приходам привязано ${formatNumber.format(matchedCases)} из ${formatNumber.format(sourceRows)} записей фонда 144 ГААК.`;
+  const {pins: parishPoints, unmapped, matched: matchedCases, rows: sourceRows} = data.parishes.coverage;
+  parishCoverage.textContent = `На карте ${parishPoints} точек. В указателе ещё ${unmapped} записей без координат. По селениям и приходам распределено ${formatNumber.format(matchedCases)} из ${formatNumber.format(sourceRows)} записей фонда 144 ГААК.`;
   parishCoverage.hidden = false;
   const unlinked = $('.atlas-parish-unlinked');
   const unlinkedList = unlinked.querySelector('ul');
@@ -691,28 +691,63 @@
   })]));
   const parishDescriptions = new Map(parishes.map(record => [record, normalize([
     parishTitle(record), ...record.names, ...record.volosts, ...record.counties,
-    record.directory?.parish, record.directory?.temple
+    ...(record.churchAliases ?? []), ...(record.searchAliases ?? []), record.directory?.parish, record.directory?.temple
   ].join(' '))]));
+
+  // Координаты относятся к селению. Списки дел разных храмов остаются раздельными.
+  const parishSites = new Map();
+  for (const record of parishes) {
+    const key = record.coordinates?.join(',') ?? record.id;
+    if (!parishSites.has(key)) parishSites.set(key, {key, records: []});
+    const site = parishSites.get(key);
+    site.records.push(record);
+    record.site = site;
+  }
+  const caseCount = record => record.caseCount ?? record.cases.length;
+  for (const site of parishSites.values()) {
+    site.records.sort((a, b) => Number(Boolean(b.church)) - Number(Boolean(a.church)) ||
+      Number(Boolean(b.directory)) - Number(Boolean(a.directory)) ||
+      Number(Boolean(b.sources.length)) - Number(Boolean(a.sources.length)) || caseCount(b) - caseCount(a));
+  }
 
   function renderParishIndex() {
     const tokens = normalize(parishSearch.value).split(/\s+/).filter(Boolean);
-    const available = parishes.filter(record => view !== 'krai' || record.inKrai || !record.xy);
     parishMatches = [];
     const memberMatches = new Map();
-    for (const record of available) {
-      const description = parishDescriptions.get(record);
-      const missing = tokens.filter(token => !description.includes(token));
-      if (!missing.length) {
-        parishMatches.push(record);
-      } else {
-        const members = parishMembers.get(record).filter(member => missing.every(token => member.search.includes(token)));
-        if (members.length) memberMatches.set(record, members.map(member => member.label));
+    let available = 0;
+    for (const site of parishSites.values()) {
+      const first = site.records[0];
+      site.matches = [];
+      if (view === 'krai' && first.xy && !first.inKrai) continue;
+      available++;
+      const viaMembers = new Map();
+      for (const record of site.records) {
+        const description = parishDescriptions.get(record);
+        const missing = tokens.filter(token => !description.includes(token));
+        if (!missing.length) {
+          site.matches.push(record);
+        } else {
+          const members = parishMembers.get(record).filter(member => missing.every(token => member.search.includes(token)));
+          if (members.length) viaMembers.set(record, members.map(member => member.label));
+        }
       }
+      const direct = site.matches.length > 0;
+      site.matches.push(...viaMembers.keys());
+      const chosen = site.matches.includes(selectedParish) ? selectedParish : site.matches[0];
+      if (!chosen) continue;
+      if (direct) parishMatches.push(chosen);
+      else memberMatches.set(chosen, viaMembers.get(chosen));
     }
     // Сначала показываем сами приходы, затем совпадения по входившим в них селениям.
+    if (tokens.length) {
+      const priority = record => {
+        const name = normalize(record.place);
+        return name === tokens[0] ? 2 : name.startsWith(tokens[0]) ? 1 : 0;
+      };
+      parishMatches.sort((a, b) => priority(b) - priority(a));
+    }
     parishMatches.push(...memberMatches.keys());
     if (!parishMatches.includes(selectedParish)) selectedParish = null;
-    // Список соседних карточек в той же точке зависит от фильтра.
     if (selectedParish) presented = undefined;
     const items = document.createDocumentFragment();
     for (const record of parishMatches) {
@@ -723,7 +758,9 @@
       make('span', 'atlas-row-name', record.place, row);
       if (record.xy) make('i', 'atlas-parish-dot', undefined, row).setAttribute('aria-hidden', 'true');
       else make('span', 'atlas-row-num', 'Без точки', row);
-      const description = [record.church, record.volosts.join(', '), record.counties.join(', ')].filter(Boolean).join(' · ');
+      const labels = record.site.matches.map(r => r.church || 'Без указания храма');
+      const churches = labels.length > 1 ? labels.slice(0, 2).join(', ') + (labels.length > 2 ? '…' : '') : record.church;
+      const description = [churches, record.volosts.join(', '), record.counties.join(', ')].filter(Boolean).join(' · ');
       if (description) make('span', 'atlas-row-alias', description, row);
       if (record.locationNote) make('span', 'atlas-row-alias', 'Привязка требует проверки', row);
       if (memberMatches.has(record)) {
@@ -731,7 +768,7 @@
       }
     }
     if (!parishMatches.length) make('p', 'atlas-empty', 'Приходы не найдены.', items);
-    parishIndex.querySelector('output').value = tokens.length ? parishMatches.length + ' из ' + available.length : String(available.length);
+    parishIndex.querySelector('output').value = tokens.length ? parishMatches.length + ' из ' + available : String(available);
     parishList.replaceChildren(items);
     parishList.scrollTop = 0;
     show();
@@ -746,21 +783,23 @@
       const [x, y] = screen(...record.xy);
       if (!inside(x, y, 13) || occupied.some(([px, py]) => Math.abs(x - px) < 14 && Math.abs(y - py) < 14)) continue;
       occupied.push([x, y, 25]);
-      let button = parishNodes.get(record.id);
+      let button = parishNodes.get(record.site.key);
       if (!button) {
         button = make('button', 'atlas-pin atlas-parish-pin', undefined, parishPins);
         button.type = 'button';
+        make('i', 'atlas-parish-dot', undefined, button).setAttribute('aria-hidden', 'true');
+        parishNodes.set(record.site.key, button);
+      }
+      if (button.dataset.parish !== record.id) {
         button.dataset.parish = record.id;
         button.title = parishTitle(record) + (record.locationNote ? ' · Привязка требует проверки' : '');
         button.setAttribute('aria-label', button.title);
-        make('i', 'atlas-parish-dot', undefined, button).setAttribute('aria-hidden', 'true');
-        parishNodes.set(record.id, button);
       }
       button.classList.toggle('active', record === selectedParish);
       button.style.left = x + 'px';
       button.style.top = y + 'px';
       button.hidden = false;
-      visible.add(record.id);
+      visible.add(record.site.key);
     }
     for (const [id, button] of parishNodes) button.hidden = !visible.has(id);
   }
@@ -817,8 +856,18 @@
       });
       return;
     }
+    const named = record.cases.filter(c => !c.placeOnly);
+    const byPlace = record.cases.filter(c => c.placeOnly);
+    renderCaseGroups(named, archives);
+    if (byPlace.length) {
+      make('h4', 'atlas-by-place', 'По селению · принадлежность к приходу уточняется', archives);
+      renderCaseGroups(byPlace, archives);
+    }
+  }
+
+  function renderCaseGroups(records, archives) {
     const groups = new Map();
-    for (const recordCase of record.cases) {
+    for (const recordCase of records) {
       if (!groups.has(recordCase.archive)) groups.set(recordCase.archive, []);
       groups.get(recordCase.archive).push(recordCase);
     }
@@ -831,6 +880,7 @@
         const row = make('li', '', undefined, caseList);
         const label = [archiveCase.ref, archiveCase.years].filter(Boolean).join(' · ');
         addLink(row, label, archiveCase.url);
+        if (archiveCase.note) make('p', 'atlas-detail-note atlas-case-note', archiveCase.note, row);
         make('p', 'atlas-detail-note', [archiveCase.title, archiveCase.shared && 'Сборное дело',
           archiveCase.scan && 'Оцифровано'].filter(Boolean).join(' · '), row);
       }
@@ -848,11 +898,30 @@
       selectedParish = null;
       show();
       updateListState();
-      const marker = parishNodes.get(record.id);
+      const marker = parishNodes.get(record.site.key);
       (marker && !marker.hidden ? marker : parishSearch).focus({preventScroll: true});
     });
-    if (record.church) make('p', 'atlas-entry', record.church, body);
-    else make('p', 'atlas-detail-note', 'Название церкви уточняется.', body);
+    const options = record.site.matches;
+    if (options.length > 1) {
+      const label = make('label', 'atlas-church-label', 'Храм или община по описи', body);
+      const select = make('select', 'atlas-church-select', undefined, label);
+      for (const other of options) {
+        const sameName = options.some(item => item !== other && item.church === other.church);
+        const parts = [other.church || 'Дела без указания храма'];
+        if (sameName) parts.push(other.volosts.join(', '), other.counties.join(', '));
+        const option = make('option', '', parts.filter(Boolean).join(' · '), select);
+        option.value = other.id;
+        option.selected = other === record;
+      }
+      select.addEventListener('change', () => {
+        selectedParish = parishRecords.get(select.value);
+        const scroll = parishList.scrollTop;
+        renderParishIndex();
+        parishList.scrollTop = scroll;
+        pane.querySelector('.atlas-church-select').focus({preventScroll: true});
+      });
+    } else if (record.church) make('p', 'atlas-entry', record.church, body);
+    else make('p', 'atlas-detail-note', 'Дела по селению. Название храма уточняется.', body);
     if (record.locationNote) make('p', 'atlas-detail-note', record.locationNote, body);
     const facts = make('dl', '', undefined, body);
     const fact = (label, value) => {
@@ -876,23 +945,10 @@
         }
       }
     }
-    if (!record.xy) make('p', 'atlas-detail-note', 'Местоположение уточняется.', body);
-    const neighbors = record.xy ? parishMatches.filter(other => other !== record && other.coordinates &&
-      other.coordinates.every((value, dimension) => value === record.coordinates[dimension])) : [];
-    if (neighbors.length) {
-      const churches = make('details', 'atlas-evidence', undefined, body);
-      make('summary', '', 'Другие карточки в этой точке (' + neighbors.length + ')', churches);
-      const actions = make('div', 'atlas-detail-links', undefined, churches);
-      for (const other of neighbors) {
-        const label = [other.place !== record.place && other.church && other.place, other.church || other.place,
-          other.volosts.join(', '), other.counties.join(', ')].filter(Boolean).join(' · ');
-        const button = make('button', 'btn', label, actions);
-        button.type = 'button';
-        button.addEventListener('click', () => pickParish(other));
-      }
-    }
+    if (!record.xy && !record.locationNote) make('p', 'atlas-detail-note', 'Местоположение уточняется.', body);
     const archives = make('section', 'atlas-evidence', undefined, body);
-    make('h4', '', 'Метрические книги', archives);
+    const title = record.church ? 'Метрические книги и другие дела' : 'Дела по селению';
+    make('h4', '', title + ' (' + caseCount(record) + ')', archives);
     renderCases(record, archives);
     if (record.directory || record.location || record.sources.length) {
       const evidence = make('section', 'atlas-evidence', undefined, body);

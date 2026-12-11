@@ -116,6 +116,13 @@
 #altai-atlas .atlas-parish-cases { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
 #altai-atlas .atlas-parish-cases .atlas-detail-note { margin: 2px 0; }
 #altai-atlas .atlas-parish-card summary { cursor: pointer; }
+#altai-atlas .atlas-church-label { display: block; color: var(--soft); font-size: 12px; margin: 5px 0 9px; }
+#altai-atlas .atlas-church-select {
+  display: block; width: 100%; margin-top: 4px; padding: 6px; border: 1px solid var(--rule);
+  color: var(--ink); background: var(--surface); border-radius: 5px; font-size: 13px;
+}
+#altai-atlas .atlas-evidence h4.atlas-by-place { margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 8px; }
+#altai-atlas .atlas-parish-cases p.atlas-case-note { color: var(--accent-parish); font-weight: 500; }
 #altai-atlas .atlas-map-controls { position: absolute; display: grid; gap: 4px; left: 10px; top: 10px; }
 #altai-atlas .atlas-map-controls button { min-width: 35px; min-height: 35px; padding: 1px 6px 2px; font-size: 20px; line-height: 1; }
 #altai-atlas .atlas-scale { color: var(--ink); position: absolute; left: 12px; bottom: 10px; display: grid; justify-items: start; gap: 2px; font-size: 10px; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper); pointer-events: none; }
