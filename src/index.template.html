@@ -24,7 +24,7 @@
   <div class="atlas-layout">
     <div class="atlas-main">
       <button class="btn atlas-skip-search" type="button">Перейти к поиску</button>
-      <div class="atlas-map" aria-label="Карта Алтайского края и соседних территорий">
+      <div class="atlas-map" aria-label="Карта Алтайского края и соседних территорий" aria-busy="true">
         <svg class="atlas-geography" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">
           <defs>
             <clipPath id="altai-krai-clip"><path class="atlas-region-clip" clip-rule="evenodd" /></clipPath>
@@ -51,6 +51,10 @@
         <div class="atlas-scale" aria-hidden="true"><span></span><b></b></div>
         <div class="atlas-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
         <div class="atlas-map-readout" aria-hidden="true" hidden></div>
+        <div class="atlas-tile-status" hidden>
+          <span role="status"></span>
+          <button type="button" class="btn" hidden>Повторить</button>
+        </div>
       </div>
       <div class="atlas-controls">
         <div class="atlas-opacity">
@@ -89,6 +93,7 @@
     </aside>
   </div>
   <footer class="atlas-sources" aria-labelledby="atlas-sources-title">
+    <a class="atlas-download" href="offline.html" download="altai-atlas.html" hidden>Скачать карту для работы без интернета</a>
     <h2 id="atlas-sources-title">Основные источники</h2>
     <ul class="atlas-source-links">
       <li><a data-source="map" target="_blank" rel="noopener noreferrer">Карта Томской губернии, 1911</a></li>

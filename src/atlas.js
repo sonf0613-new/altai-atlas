@@ -3,6 +3,11 @@
   const root = document.getElementById('altai-atlas');
   const $ = selector => root.querySelector(selector);
   const data = JSON.parse($('#altai-atlas-data').textContent);
+  if (data.parishes.url && location.protocol === 'file:') {
+    location.replace('offline.html' + location.hash);
+    return;
+  }
+  $('.atlas-download').hidden = !data.parishes.url;
   const urls = data.urls;
   const map = $('.atlas-map');
   const svg = $('.atlas-geography');
@@ -124,13 +129,98 @@
   $('.atlas-roads').setAttribute('d', data.roads);
   root.querySelectorAll('.atlas-districts').forEach(path => path.setAttribute('d', data.districts));
   const opacity = $('#altai-opacity');
-  for (const {bounds: [left, top, right, bottom], url} of data.images) {
+  const tileStatus = $('.atlas-tile-status');
+  const tileMessage = tileStatus.querySelector('span');
+  const retryTiles = tileStatus.querySelector('button');
+  const tiles = [];
+  for (const tile of data.images) {
+    const [left, top, right, bottom] = tile.bounds;
     const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-    for (const [key,value] of Object.entries({x:left, y:top, width:right-left, height:bottom-top, href:url, preserveAspectRatio:'none'})) {
+    for (const [key,value] of Object.entries({x:left, y:top, width:right-left, height:bottom-top, preserveAspectRatio:'none'})) {
       img.setAttribute(key,value);
     }
+    if (tile.levels) tiles.push({...tile, img, shown:-1, target:-1});
+    else img.setAttribute('href', tile.url);
     layer.append(img);
   }
+
+  function showTileStatus() {
+    const pending = tiles.filter(tile => tile.target > tile.shown);
+    const failed = pending.some(tile => tile.levels[tile.target].failed);
+    const message = failed ? 'Часть карты не загрузилась.' : pending.length ? 'Загружаем детали карты…' : '';
+    if (tileMessage.textContent !== message) {
+      tileStatus.hidden = !message;
+      tileMessage.textContent = message;
+      retryTiles.hidden = !failed;
+    }
+  }
+
+  function loadLevel(tile, index) {
+    if (index <= tile.shown) return;
+    const level = tile.levels[index];
+    if (level.loading || level.failed) return;
+    function display() {
+      // Поздний ответ с миниатюрой не должен затереть уже полученный оригинал.
+      if (index > tile.shown) {
+        tile.img.setAttribute('href', level.url);
+        tile.shown = index;
+      }
+    }
+    if (index === 0 && !tile.outer) {
+      display();
+      return;
+    }
+    const image = new Image();
+    level.loading = true;
+    image.onload = () => {
+      level.loading = false;
+      display();
+      showTileStatus();
+    };
+    image.onerror = () => {
+      level.loading = false;
+      level.failed = true;
+      showTileStatus();
+    };
+    image.src = level.url;
+  }
+
+  function retryFailedTiles() {
+    for (const tile of tiles) {
+      for (const level of tile.levels) level.failed = false;
+    }
+    queuePaint();
+  }
+  window.addEventListener('online', retryFailedTiles);
+  retryTiles.addEventListener('click', retryFailedTiles);
+
+  let detailTimer;
+  function updateTiles(x, y) {
+    if (!tiles.length) return;
+    const scale = camera.scale;
+    for (const tile of tiles) {
+      const [left, top, right, bottom] = tile.bounds;
+      const visible = opacity.valueAsNumber > 0 && !(tile.outer && view === 'krai') &&
+        right > x && bottom > y && left < x + width * scale && top < y + height * scale;
+      if (!visible) {
+        tile.target = -1;
+        continue;
+      }
+      if (tile.target < 0) for (const level of tile.levels) level.failed = false;
+      const pixels = (right - left) / scale * Math.min(devicePixelRatio, 1.5);
+      tile.target = tile.levels.findIndex(level => !level.width || pixels <= level.width * 1.1);
+      loadLevel(tile, 0);
+    }
+    showTileStatus();
+    // Не запрашиваем оригиналы для промежуточных положений при прокрутке и перетаскивании.
+    clearTimeout(detailTimer);
+    if (tiles.some(tile => tile.target > tile.shown && tile.target > 0)) {
+      detailTimer = setTimeout(() => {
+        for (const tile of tiles) loadLevel(tile, tile.target);
+      }, 180);
+    }
+  }
+
   function setOpacity() {
     layer.setAttribute('opacity', Number(opacity.value) / 100);
     $('.atlas-opacity output').value = opacity.value + '%';
@@ -228,6 +318,8 @@
     const x = camera.x - width * camera.scale / 2;
     const y = camera.y - height * camera.scale / 2;
     svg.setAttribute('viewBox', [x,y,width*camera.scale,height*camera.scale].join(' '));
+    updateTiles(x, y);
+    if (map.getAttribute('aria-busy') === 'true') map.setAttribute('aria-busy', 'false');
     const occupied = [];
     const regional = view === 'krai';
     if (parishToggle.checked) paintParishes(occupied);
@@ -687,6 +779,64 @@
     revealCard();
   }
 
+  let casesRequest;
+  function loadCases() {
+    if (!casesRequest) {
+      casesRequest = fetch(data.parishes.url).then(response => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      }).then(({entries}) => {
+        const byId = new Map(entries.map(({id, cases}) => [id, cases]));
+        if (parishes.some(({id}) => !Array.isArray(byId.get(id)))) throw new Error('Неполный список дел');
+        for (const row of parishes) row.cases = byId.get(row.id);
+      }).catch(error => {
+        casesRequest = null;
+        throw error;
+      });
+    }
+    return casesRequest;
+  }
+
+  function renderCases(record, archives) {
+    if (!record.cases) {
+      const status = make('p', 'atlas-detail-note', 'Загружаем архивные дела…', archives);
+      status.setAttribute('role', 'status');
+      loadCases().then(() => {
+        if (!archives.isConnected) return;
+        status.remove();
+        renderCases(record, archives);
+      }, () => {
+        if (!archives.isConnected) return;
+        status.textContent = 'Не удалось загрузить список дел. ';
+        const retry = make('button', 'btn', 'Повторить', status);
+        retry.type = 'button';
+        retry.addEventListener('click', () => {
+          status.remove();
+          renderCases(record, archives);
+        });
+      });
+      return;
+    }
+    const groups = new Map();
+    for (const recordCase of record.cases) {
+      if (!groups.has(recordCase.archive)) groups.set(recordCase.archive, []);
+      groups.get(recordCase.archive).push(recordCase);
+    }
+    for (const [archive, cases] of groups) {
+      const group = make('details', '', undefined, archives);
+      group.open = archive === 'ГААК' || groups.size === 1;
+      make('summary', '', archive + ' · ' + cases.length, group);
+      const caseList = make('ul', 'atlas-evidence-list atlas-parish-cases', undefined, group);
+      for (const archiveCase of cases) {
+        const row = make('li', '', undefined, caseList);
+        const label = [archiveCase.ref, archiveCase.years].filter(Boolean).join(' · ');
+        addLink(row, label, archiveCase.url);
+        make('p', 'atlas-detail-note', [archiveCase.title, archiveCase.shared && 'Сборное дело',
+          archiveCase.scan && 'Оцифровано'].filter(Boolean).join(' · '), row);
+      }
+    }
+  }
+
   function showParish(record) {
     const body = document.createDocumentFragment();
     const head = make('div', 'atlas-detail-top', undefined, body);
@@ -743,24 +893,7 @@
     }
     const archives = make('section', 'atlas-evidence', undefined, body);
     make('h4', '', 'Метрические книги', archives);
-    const groups = new Map();
-    for (const recordCase of record.cases) {
-      if (!groups.has(recordCase.archive)) groups.set(recordCase.archive, []);
-      groups.get(recordCase.archive).push(recordCase);
-    }
-    for (const [archive, cases] of groups) {
-      const group = make('details', '', undefined, archives);
-      group.open = archive === 'ГААК' || groups.size === 1;
-      make('summary', '', archive + ' · ' + cases.length, group);
-      const caseList = make('ul', 'atlas-evidence-list atlas-parish-cases', undefined, group);
-      for (const archiveCase of cases) {
-        const row = make('li', '', undefined, caseList);
-        const label = [archiveCase.ref, archiveCase.years].filter(Boolean).join(' · ');
-        addLink(row, label, archiveCase.url);
-        make('p', 'atlas-detail-note', [archiveCase.title, archiveCase.shared && 'Сборное дело',
-          archiveCase.scan && 'Оцифровано'].filter(Boolean).join(' · '), row);
-      }
-    }
+    renderCases(record, archives);
     if (record.directory || record.location || record.sources.length) {
       const evidence = make('section', 'atlas-evidence', undefined, body);
       make('h4', '', 'Источники', evidence);
@@ -905,7 +1038,7 @@
     zoom(camera.scale * Math.exp(delta*.0024),cx,cy);
   },{passive:false});
   map.addEventListener('pointerdown',event=>{
-    if (event.button !== 0 || event.target.closest('.atlas-map-controls, a')) return;
+    if (event.button !== 0 || event.target.closest('.atlas-map-controls, .atlas-tile-status, a')) return;
     const point = cursor(event);
     if (!fingers.size) { dragged = false; start = point; }
     fingers.set(event.pointerId,point);
@@ -942,7 +1075,7 @@
     }
   });
   map.addEventListener('click',event=>{
-    if (dragged || event.target.closest('a, .atlas-map-controls')) return;
+    if (dragged || event.target.closest('a, .atlas-map-controls, .atlas-tile-status')) return;
     const parishTarget = event.target.closest('[data-parish]');
     if (parishTarget) {
       pickParish(parishRecords.get(parishTarget.dataset.parish));
