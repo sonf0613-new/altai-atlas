@@ -93,7 +93,7 @@
   evidenceCoverage.hidden = false;
   const parishCoverage = $('.atlas-parish-coverage');
   const {pins: mappedParishes, parishes: parishCount, matched: matchedCases, rows: sourceRows} = data.parishes.coverage;
-  parishCoverage.textContent = `${formatNumber.format(mappedParishes)} карточек с координатами, ${formatNumber.format(parishCount - mappedParishes)} — в указателе без метки. Привязано ${formatNumber.format(matchedCases)} из ${formatNumber.format(sourceRows)} строк таблицы.`;
+  parishCoverage.textContent = `${formatNumber.format(mappedParishes)} карточек с координатами, ${formatNumber.format(parishCount - mappedParishes)} — в указателе без метки. К приходам привязано ${formatNumber.format(matchedCases)} из ${formatNumber.format(sourceRows)} записей фонда 144 ГААК.`;
   parishCoverage.hidden = false;
   const unlinked = $('.atlas-parish-unlinked');
   const unlinkedList = unlinked.querySelector('ul');
