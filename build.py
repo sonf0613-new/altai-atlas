@@ -49,7 +49,7 @@ def main():
     args = parser.parse_args()
     project = Path(__file__).resolve().parent
     source = project / 'src'
-    output = project / 'site' / 'index.html'
+    output = project / 'index.html'
     data = json.loads((source / 'atlas-data.json').read_text(encoding='utf-8'))
     data['parishes'] = json.loads((source / 'parishes.json').read_text(encoding='utf-8'))
     validate_data(data)
@@ -80,7 +80,6 @@ def main():
         print('Данные проверены, index.html соответствует исходникам.')
         return
 
-    output.parent.mkdir(exist_ok=True)
     with NamedTemporaryFile(dir=output.parent, delete=False) as stream:
         temporary = Path(stream.name)
         try:

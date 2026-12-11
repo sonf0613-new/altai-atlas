@@ -4,7 +4,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def check_atlas(page):
-    page.goto((Path(__file__).resolve().parents[1] / 'site' / 'index.html').as_uri())
+    page.goto((Path(__file__).resolve().parents[1] / 'index.html').as_uri())
     plots = page.locator('#altai-search')
     rows = page.locator('.atlas-list [data-pick]')
     card = page.locator('.atlas-detail')
