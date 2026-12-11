@@ -28,6 +28,8 @@
 #altai-atlas .atlas-views { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #altai-atlas .atlas-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(240px,24.5%); align-items: start; gap: 18px; }
 #altai-atlas .atlas-main { min-width: 0; }
+#altai-atlas .atlas-skip-search { position: absolute; z-index: 1; }
+#altai-atlas .atlas-skip-search:not(:focus) { clip-path: inset(50%); }
 #altai-atlas .atlas-map {
   position: relative; height: clamp(465px, 67vh, 760px); overflow: hidden; background: var(--outlying);
   touch-action: none; cursor: grab; user-select: none; border-radius: 5px; isolation: isolate;
@@ -117,7 +119,7 @@
 #altai-atlas .atlas-legend .atlas-uncertain-key { border-style: dashed; }
 #altai-atlas .atlas-legend .point-key { border-radius: 50%; background: var(--accent-plot); width: 7px; height: 7px; margin: 0 2px; }
 #altai-atlas .atlas-legend .region-key { border-top: 2px solid var(--region-ink); height: 0; }
-#altai-atlas .atlas-side { display: grid; align-content: start; gap: 10px; min-width: 0; }
+#altai-atlas .atlas-side { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 10px; min-width: 0; }
 #altai-atlas .atlas-index-head { display: flex; align-items: baseline; gap: 9px; }
 #altai-atlas .atlas-index-head h2 { font: 400 23px/1.15 Georgia, serif; }
 #altai-atlas .atlas-index-head output { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--soft); }
@@ -129,10 +131,13 @@
   background: none; color: var(--ink); font: inherit; cursor: pointer;
 }
 #altai-atlas .atlas-row:hover, #altai-atlas .atlas-row[aria-pressed="true"] { background: color-mix(in srgb,var(--accent-sample) 8%,transparent); }
-#altai-atlas .atlas-row .atlas-row-name { font-weight: 500; }
+#altai-atlas .atlas-row .atlas-row-name { font-weight: 500; overflow-wrap: anywhere; }
 #altai-atlas .atlas-row .atlas-row-num { font-size: 12px; color: var(--accent-plot); white-space: nowrap; }
 #altai-atlas .atlas-row .atlas-row-alias { grid-column: 1/-1; color: var(--soft); font-size: 11px; line-height: 1.25; }
 @media (min-width:791px) {
+  #altai-atlas .atlas-detail { max-height: clamp(245px, calc(67vh - 180px), 570px); overflow-y: auto; }
+  #altai-atlas .atlas-detail-top { position: sticky; top: -12px; background: var(--surface); padding-block: 6px; margin-top: -6px; }
+  #altai-atlas .atlas-detail .atlas-parish-cases { max-height: none; overflow: visible; }
   #altai-atlas .atlas-side:has(.atlas-detail:not([hidden])) .atlas-list {max-height: clamp(90px, calc(67vh - 430px), 300px);}
 }
 #altai-atlas .atlas-empty { padding: 10px 2px; color: var(--soft); }
@@ -151,6 +156,7 @@
 #altai-atlas .atlas-early-numbers small { display: block; color: var(--soft); font-size: 11px; }
 #altai-atlas p.atlas-detail-note { margin: 6px 0; font-size: 11px; color: var(--soft); }
 #altai-atlas .atlas-detail-links { display: flex; flex-wrap: wrap; gap: 4px 9px; font-size: 12px; }
+#altai-atlas .atlas-detail-links .btn { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
 #altai-atlas .atlas-detail-links a { color: var(--accent-plot); }
 #altai-atlas .atlas-sources { margin-top: 12px; color: var(--soft); font-size: 12px; border-top: 1px solid var(--rule); padding-top: 7px; }
 #altai-atlas .atlas-sources h2 { margin: 0; color: var(--ink); font: inherit; font-weight: 500; }
