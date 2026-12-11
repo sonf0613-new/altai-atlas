@@ -67,6 +67,30 @@ def check_atlas(page, url, offline):
     expect(page.locator('.atlas-pin[data-plot="V2-362"]')).to_be_visible()
     expect(page.locator('.atlas-row[data-pick="V2-362"]')).to_have_attribute('aria-pressed', 'true')
 
+    settlements = card.locator('dt').filter(has_text='Населённые пункты на участке').locator('+ dd')
+    for query, key, name in [
+        ('Глядень № 3', 'V2-766', 'Глядень № 4'),
+        ('Гнаденталь', 'V2-840', 'Пятиугольный'),
+        ('Ромны № 618', 'V2-618', 'Разрядный'),
+        ('Новополтавка № 359', 'V2-359', 'Фионов Ракит'),
+        ('Веселовка № 772', 'V2-772', 'Веселовский'),
+        ('Гришаевка № 824', 'V2-824', 'Ананьевка'),
+    ]:
+        plots.fill(query)
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_have_attribute('data-pick', key)
+        plots.press('Enter')
+        expect(settlements).to_contain_text(name)
+        assert card.evaluate('node => node.scrollWidth <= node.clientWidth')
+        if key == 'V2-618':
+            expect(card.locator('.atlas-settlement-mentions li')).to_have_count(1)
+            expect(card.locator('a[href$="/image/0-371.jpg"]')).to_have_count(1)
+        if key == 'V2-772':
+            expect(card).not_to_contain_text('Ново-Полтавка')
+            expect(card).not_to_contain_text('Тополинский приход')
+    expect(settlements).to_contain_text('Предположительно · Григорьевка')
+    expect(settlements).not_to_contain_text('Предположительно · Ананьевка')
+    expect(page.locator('.atlas-place-pin, .place-key')).to_have_count(0)
     page.locator('[data-view="krai"]').click()
     for query in ('Аджамский', 'Плосская', 'Аджамка', 'Аджамовский', 'Аджамовка',
                   'Аджамовка Хабарский', 'Аджамовка № 500'):
@@ -233,6 +257,10 @@ if __name__ == '__main__':
         page.goto(online_url + '#V2-500')
         expect(page.locator('.atlas-detail h3')).to_have_text('Семенушки')
         expect(page.locator('.atlas-detail dl')).to_contain_text('Аджамовка')
+        page.goto(online_url + '#5-3-Барнаульский-87-map-only')
+        expect(page.locator('.atlas-detail h3')).to_have_text('Плавучий')
+        expect(page.locator('.atlas-detail dl')).to_contain_text('Алексеевский')
+        expect(page.locator('[data-view="historical"]')).to_have_attribute('aria-pressed', 'true')
         assert not errors, errors
         print('Масштабы, восстановление загрузки листов и дел, открытие локального файла — OK')
         browser.close()

@@ -168,6 +168,8 @@
 #altai-atlas .atlas-detail dl { display: grid; gap: 4px 7px; grid-template-columns: minmax(70px,36%) minmax(0,1fr); margin: 6px 0 8px; font-size: 12px; }
 #altai-atlas .atlas-detail dt { color: var(--soft); }
 #altai-atlas .atlas-detail dd { margin: 0; }
+#altai-atlas .atlas-detail .atlas-settlements { grid-column: 1 / -1; }
+#altai-atlas dd.atlas-settlements div + div { margin-top: 5px; }
 #altai-atlas .atlas-early-numbers { display: grid; gap: 4px; }
 #altai-atlas .atlas-early-numbers a { color: var(--accent-plot); font-weight: 600; }
 #altai-atlas .atlas-early-numbers small { display: block; color: var(--soft); font-size: 11px; }

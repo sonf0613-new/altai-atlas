@@ -42,10 +42,20 @@ def validate_data(data):
         if point in sites and not sites[point].intersection(names):
             raise ValueError(f"Разные селения привязаны к одной точке: {point}")
         sites.setdefault(point, set()).update(names)
+    linked_members = set()
     for plot in figures:
+        names = set()
         for place in plot.get('settlements', []):
-            if not place.get('names') or not place.get('sources'):
+            if (not place.get('names') or not place.get('sources') or
+                    any(not source.get('label', '').strip() for source in place['sources'])):
                 raise ValueError(f"Проверьте название и источники селения на участке {plot['key']}")
+            for name in place['names']:
+                form = name.strip().casefold().replace('ё', 'е')
+                if not form or form in names:
+                    raise ValueError(f"Пустое или повторное название селения на участке {plot['key']}: {name}")
+                names.add(form)
+            if type(place.get('provisional', False)) is not bool or (place.get('provisional') and not place.get('note')):
+                raise ValueError(f"Проверьте пояснение к предположительной привязке на участке {plot['key']}")
             if 'coordinates' in place:
                 lon, lat = place['coordinates']
                 if not (-180 <= lon <= 180 and -90 < lat < 90):
@@ -54,6 +64,10 @@ def validate_data(data):
                 directory = parish_index.get(place.get('parish1914'), {}).get('directory', {})
                 if place.get('member1914') not in directory.get('members', []):
                     raise ValueError(f"Проверьте приход селения {place['names'][0]} за 1914 г.")
+                member = (place['parish1914'], place['member1914'])
+                if member in linked_members:
+                    raise ValueError(f"Две привязки одного селения в приходе за 1914 г.: {member}")
+                linked_members.add(member)
     cases = [case for row in entries for case in row['cases']]
     unresolved = parishes['unresolved']
     matched = {case['url'] for case in cases if case['url'].startswith('https://altarchives.ru/case/')}
