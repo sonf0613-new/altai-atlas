@@ -1,5 +1,5 @@
 {
-  "coverage": {"rows": 5191, "pins": 692, "parishes": 802, "matched": 5153, "unresolved": 38, "indexed1914": 253, "withOtherSources": 349, "additional": 84},
+  "coverage": {"rows": 5191, "pins": 692, "parishes": 802, "matched": 5153, "unresolved": 38, "indexed1914": 254, "withOtherSources": 349, "additional": 84},
   "entries": [
     {
       "id": "parish-527720399",
@@ -9094,7 +9094,8 @@
       "id": "parish-527786279",
       "place": "Новоильинка",
       "church": "Покровская церковь",
-      "names": [],
+      "names": ["Ново-Ильинское"],
+      "directory": {"district": "Благочиние 21-го округа", "parish": "Ново-Ильинский", "temple": "Покрова Пресвятыя Богородицы", "members": ["Плосская (Аджамка)", "Землянуха", "Подогреевка", "Елизаветинская"], "url": "https://inv.velikie.org/doc/did365/page3.htm#rec103286"},
       "volosts": ["Утянская"],
       "counties": ["Барнаульский"],
       "sources": [{"label": "Алтай-генеалогия · карточка церкви", "url": "https://asp.altaigen.ru/altaimap/cerkov/pokrovskaya-novoilinka-ch425/", "text": "Приход отмечен в справочнике Томской епархии за 1914 г. Современная привязка: Хабарский район, Алтайский край."}],

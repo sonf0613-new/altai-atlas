@@ -8,6 +8,7 @@
   --accent-plot: light-dark(#923b32, #ec9d8f);
   --accent-sample: light-dark(#741e38, #ffc1cf);
   --accent-parish: light-dark(#14524e, #8bd1c4);
+  --accent-place: light-dark(#254b84, #a5c9ff);
   --region-ink: light-dark(#2b5a59, #6db7b1);
   --plot-surface: light-dark(#fff8eb, #33251e);
   --water: light-dark(#b9d1d5, #354e59);
@@ -81,6 +82,10 @@
 #altai-atlas .atlas-pin.featured, #altai-atlas .atlas-pin.active { color: var(--accent-sample); }
 #altai-atlas .atlas-pin.active i { width: 13px; height: 13px; }
 #altai-atlas .atlas-pin.active[data-caption]::after { background: var(--accent-sample); color: var(--plot-surface); }
+#altai-atlas .atlas-place-pin, #altai-atlas .atlas-place-pin.active { color: var(--accent-place); }
+#altai-atlas .atlas-place-pin i, #altai-atlas .atlas-legend .place-key { border-radius: 1px; transform: rotate(45deg); }
+#altai-atlas .atlas-place-pin.active[data-caption]::after { background: var(--accent-place); }
+#altai-atlas .atlas-detail.atlas-place-card { border-left-color: var(--accent-place); }
 #altai-atlas .atlas-parish-toggle {
   display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px;
   background: var(--surface); border: 1px solid var(--rule); border-radius: 5px; cursor: pointer;
@@ -118,9 +123,10 @@
 #altai-atlas .atlas-legend .plot-key { border: 1.5px solid var(--accent-sample); background: color-mix(in srgb,var(--accent-sample) 20%,transparent); }
 #altai-atlas .atlas-legend .atlas-uncertain-key { border-style: dashed; }
 #altai-atlas .atlas-legend .point-key { border-radius: 50%; background: var(--accent-plot); width: 7px; height: 7px; margin: 0 2px; }
+#altai-atlas .atlas-legend .place-key { background: var(--accent-place); width: 8px; height: 8px; margin: 0 2px; }
 #altai-atlas .atlas-legend .region-key { border-top: 2px solid var(--region-ink); height: 0; }
 #altai-atlas .atlas-side { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 10px; min-width: 0; }
-#altai-atlas .atlas-index-head { display: flex; align-items: baseline; gap: 9px; }
+#altai-atlas .atlas-index-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; }
 #altai-atlas .atlas-index-head h2 { font: 400 23px/1.15 Georgia, serif; }
 #altai-atlas .atlas-index-head output { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--soft); }
 #altai-atlas .atlas-search-label { display: block; font-size: 12px; margin-top: 8px; margin-bottom: 4px; color: var(--soft); }

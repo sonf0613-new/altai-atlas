@@ -11,6 +11,15 @@ def validate_data(data):
     keys = {row['key'] for row in figures}
     if len(keys) != len(figures) or set(data['enrichment']) - keys:
         raise ValueError('Повтор ключа участка или сведения без привязки к участку.')
+    places = data['historicalPlaces']
+    if len(keys.union(place['key'] for place in places)) != len(keys) + len(places):
+        raise ValueError('Идентификаторы селений и участков должны быть уникальными.')
+    for place in places:
+        lon, lat = place['coordinates']
+        if not (-180 <= lon <= 180 and -90 < lat < 90):
+            raise ValueError(f"Проверьте координаты селения {place['title']}")
+        if place.get('nearbyPlot') and place['nearbyPlot'] not in keys:
+            raise ValueError(f"Не найден соседний участок для {place['title']}")
     for row in figures:
         if set(row.get('contourPeers', [])) - keys:
             raise ValueError(f"Не найден соседний участок для {row['key']}")
@@ -23,8 +32,14 @@ def validate_data(data):
 
     parishes = data['parishes']
     entries = parishes['entries']
-    if len({row['id'] for row in entries}) != len(entries):
+    parish_index = {row['id']: row for row in entries}
+    if len(parish_index) != len(entries):
         raise ValueError('Повтор идентификатора прихода.')
+    for place in places:
+        if place.get('parish1914'):
+            directory = parish_index.get(place['parish1914'], {}).get('directory', {})
+            if place['member1914'] not in directory.get('members', []):
+                raise ValueError(f"Проверьте приход селения {place['title']} за 1914 г.")
     cases = [case for row in entries for case in row['cases']]
     unresolved = parishes['unresolved']
     matched = {case['url'] for case in cases if case['url'].startswith('https://altarchives.ru/case/')}

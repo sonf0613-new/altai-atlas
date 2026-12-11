@@ -33,12 +33,10 @@
   }
   sheetSelector.addEventListener('change', () => selectView(sheetSelector.value || 'krai'));
   const formatNumber = Intl.NumberFormat('ru-RU');
-  const sorted = [...data.figures].sort((a, b) => a.title.localeCompare(b.title, 'ru'));
-  const mapOrder = [...sorted].sort((a, b) => {
-    const aOrder = a.featured ? exampleOrder.indexOf(a.num) : 4;
-    const bOrder = b.featured ? exampleOrder.indexOf(b.num) : 4;
-    return aOrder - bOrder;
-  });
+  const places = data.historicalPlaces;
+  const sorted = [...data.figures, ...places].sort((a, b) => a.title.localeCompare(b.title, 'ru'));
+  const priority = record => record.placeType ? -1 : record.featured ? exampleOrder.indexOf(record.num) : exampleOrder.length;
+  const mapOrder = [...sorted].sort((a, b) => priority(a) - priority(b));
   const records = new Map(sorted.map(record => [record.key, record]));
   const paths = new Map();
   const pinNodes = new Map();
@@ -84,14 +82,14 @@
   const evidenceCoverage = $('.atlas-evidence-coverage');
   const hasSpecificEvidence = record =>
     data.enrichment[record.key]?.some(row => row.kind === 'fact' || row.kind === 'case');
-  const sitesWithEvidence = sorted.filter(hasSpecificEvidence);
-  const outlines = sorted.filter(record => record.ring);
-  const partialOutlines = sorted.filter(record => record.edge);
+  const sitesWithEvidence = data.figures.filter(hasSpecificEvidence);
+  const outlines = data.figures.filter(record => record.ring);
+  const partialOutlines = data.figures.filter(record => record.edge);
   const partialCoverage = partialOutlines.length ? ` Карточек с видимой частью границы — ${partialOutlines.length}.` : '';
   const uncertainOutlines = outlines.filter(record => record.contourUncertain).length;
   const uncertainCoverage = uncertainOutlines ? ` Предположительных контуров среди них — ${uncertainOutlines}.` : '';
-  const bookCount = sorted.filter(record => record.page).length;
-  evidenceCoverage.textContent = `Карточек с замкнутым контуром — ${outlines.length} из ${sorted.length}.${uncertainCoverage}${partialCoverage} Карточек с дополнительными сведениями или архивными делами — ${sitesWithEvidence.length}. Со ссылкой на книгу Соболева — ${bookCount}.`;
+  const bookCount = data.figures.filter(record => record.page).length;
+  evidenceCoverage.textContent = `Карточек с замкнутым контуром — ${outlines.length} из ${data.figures.length}.${uncertainCoverage}${partialCoverage} Карточек с дополнительными сведениями или архивными делами — ${sitesWithEvidence.length}. Со ссылкой на книгу Соболева — ${bookCount}.`;
   evidenceCoverage.hidden = false;
   const parishCoverage = $('.atlas-parish-coverage');
   const {pins: mappedParishes, parishes: parishCount, matched: matchedCases, rows: sourceRows} = data.parishes.coverage;
@@ -109,18 +107,18 @@
   $('.atlas-region-clip').setAttribute('d', data.region);
   $('.atlas-region-line').setAttribute('d', data.region);
   const insideKrai = ([x, y]) => regionFill.isPointInFill(new DOMPoint(x, y));
-  const kraiPins = new Set(sorted.filter(record => insideKrai(record.xy)).map(record => record.key));
-  const isKraiPlot = key => kraiPins.has(key) || Object.hasOwn(data.kraiPlotBounds, key);
-  const kraiRecords = sorted.filter(record => isKraiPlot(record.key));
   const kraiCities = data.cities.filter(([, x, y]) => insideKrai([x, y]));
   const kraiLabels = data.labels.filter(([, x, y]) => insideKrai([x, y]));
   const mercator = degrees => Math.asinh(Math.tan(degrees * Math.PI / 180));
-  for (const record of parishes) {
+  for (const record of [...parishes, ...places]) {
     if (!record.coordinates) continue;
     const [lon, lat] = record.coordinates;
     record.xy = [(lon - 82.5) * 1000, (mercator(53) - mercator(lat)) * 180000 / Math.PI];
     record.inKrai = insideKrai(record.xy);
   }
+  const kraiPins = new Set(sorted.filter(record => insideKrai(record.xy)).map(record => record.key));
+  const isKraiPlot = key => kraiPins.has(key) || Object.hasOwn(data.kraiPlotBounds, key);
+  const kraiRecords = sorted.filter(record => isKraiPlot(record.key));
   $('.atlas-water').setAttribute('d', data.water);
   $('.atlas-rivers').setAttribute('d', data.rivers);
   $('.atlas-roads').setAttribute('d', data.roads);
@@ -158,8 +156,9 @@
     const pin = make('button', 'atlas-pin' + (record.featured ? ' featured' : ''), undefined, pins);
     pin.type = 'button';
     pin.dataset.plot = record.key;
-    pin.dataset.num = record.num;
-    pin.setAttribute('aria-label', [record.title, '№ ' + record.num, record.county && record.county + ' уезд'].filter(Boolean).join(', '));
+    if (record.placeType) pin.classList.add('atlas-place-pin');
+    else pin.dataset.num = record.num;
+    pin.setAttribute('aria-label', [record.title, record.placeType || '№ ' + record.num, record.county && record.county + ' уезд'].filter(Boolean).join(', '));
     make('i', '', '', pin).setAttribute('aria-hidden','true');
     pin.hidden = true;
     pinNodes.set(record.key, pin);
@@ -247,14 +246,15 @@
       }
       const isActive = record.key === active;
       const caption = Boolean(isActive || (camera.scale < 4.4 && record.featured) || camera.scale < 2.7);
-      const markWidth = caption ? Math.max(27,10 + record.num.length*6) : 19;
+      const label = record.placeType ? record.title : record.num;
+      const markWidth = caption ? Math.max(27,10 + label.length*6) : 19;
       const visible = isActive || !occupied.some(([mx,my,mw]) => Math.abs(mx-sx) < (mw+markWidth)/2 && Math.abs(my-sy)<20);
       button.hidden = !visible;
       if (!visible) continue;
       occupied.push([sx,sy,markWidth]);
       button.style.left = sx + 'px';
       button.style.top = sy + 'px';
-      if (caption) button.dataset.caption = record.num;
+      if (caption) button.dataset.caption = label;
       else delete button.dataset.caption;
     }
     const labelFragment = document.createDocumentFragment();
@@ -311,6 +311,7 @@
       pinNodes.get(previous)?.classList.remove('active');
       presented = presentation;
       readout.hidden = true;
+      pane.classList.remove('atlas-place-card');
       showParish(selectedParish);
       return;
     }
@@ -319,7 +320,7 @@
     readout.hidden = !hover;
     if (hover) {
       const record = records.get(hover);
-      readout.textContent = '№ ' + record.num + ' · ' + record.title;
+      readout.textContent = (record.placeType || '№ ' + record.num) + ' · ' + record.title;
     }
     if (presented === presentation) return;
     const previous = presented?.split(':')[0];
@@ -329,6 +330,7 @@
     pinNodes.get(active)?.classList.add('active');
     presented = presentation;
     const record = records.get(active);
+    pane.classList.toggle('atlas-place-card', Boolean(record?.placeType));
     pane.classList.remove('atlas-parish-card');
     pane.hidden = !record;
     if (!record) {
@@ -350,6 +352,59 @@
         search.focus({preventScroll:true});
       });
     }
+    if (record.placeType) showPlace(record, body);
+    else showPlot(record, body);
+    pane.replaceChildren(body);
+    pane.scrollTop = 0;
+    queuePaint();
+  }
+
+  function linkedRecord(parent, key, label) {
+    const button = make('button', 'btn', label, parent);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      if (parishToggle.checked) parishToggle.click();
+      if (!matchIds.has(key)) {
+        search.value = '';
+        renderIndex();
+      }
+      pick(key, true);
+    });
+  }
+
+  function showPlace(record, body) {
+    make('p', 'atlas-records', record.placeType + ' · ' + record.location, body);
+    make('p', 'atlas-entry', record.aliases.join(' · '), body);
+    make('p', '', `${record.volost} волость, ${record.county} уезд (${record.adminYear} г.)`, body);
+    const parish = parishRecords.get(record.parish1914);
+    if (parish) {
+      const section = make('div', 'atlas-evidence', undefined, body);
+      addLink(section, '1914 г. · ' + record.member1914 + ' · ' + parish.directory.parish + ' приход', parish.directory.url);
+      const links = make('div', 'atlas-detail-links', undefined, section);
+      const button = make('button', 'btn', parish.place + ' · ' + parish.church, links);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        parishSearch.value = record.title;
+        if (parishToggle.checked) renderParishIndex();
+        else parishToggle.click();
+        pickParish(parish, true);
+      });
+    }
+    make('p', 'atlas-detail-note', record.note, body);
+    const nearby = records.get(record.nearbyPlot);
+    if (nearby) {
+      const links = make('div', 'atlas-detail-links', undefined, body);
+      linkedRecord(links, nearby.key, 'Участок № ' + nearby.num + ' · ' + nearby.title);
+    }
+    const sources = make('ul', 'atlas-evidence atlas-evidence-list', undefined, body);
+    for (const {label, url, text} of record.sources) {
+      const item = make('li', '', undefined, sources);
+      if (text) make('p', '', text, item);
+      addLink(item, label, url);
+    }
+  }
+
+  function showPlot(record, body) {
     const bookRecord = record.page ? ' · Книга Соболева № ' + record.id : '';
     make('p', 'atlas-records', 'Карта 1911 г. № ' + record.num + bookRecord, body);
     if (record.earlyNumbers?.length) {
@@ -406,15 +461,10 @@
     for (const key of record.contourPeers ?? []) {
       if (view === 'krai' && !isKraiPlot(key)) continue;
       const other = records.get(key);
-      const button = make('button', 'btn', 'Карточка № ' + other.num, links);
-      button.type = 'button';
-      button.addEventListener('click', () => {
-        if (!matchIds.has(key)) {
-          search.value = '';
-          renderIndex();
-        }
-        pick(key, true);
-      });
+      linkedRecord(links, key, 'Карточка № ' + other.num);
+    }
+    for (const place of places) {
+      if (place.nearbyPlot === record.key) linkedRecord(links, place.key, 'Рядом на карте · ' + place.title);
     }
     if (record.endPage) addLink(links,'Продолжение',urls.book+'#page='+record.endPage);
     if (record.society) addLink(links,'Объявление 1913 г.',urls.announcement);
@@ -423,9 +473,6 @@
       addLink(links, related.label ?? 'Книга № ' + related.id + ' (' + related.year + ')', urls.book + '#page=' + related.page);
     }
     showEvidence(record, body, settlements);
-    pane.replaceChildren(body);
-    pane.scrollTop = 0;
-    queuePaint();
   }
 
   function showEvidence(record, body, settlements) {
@@ -515,8 +562,8 @@
     const record = records.get(num);
     if (move) {
       const clipped = view === 'krai' && data.kraiPlotBounds[num];
-      const bounds = (clipped || record.bounds).map((value,index)=>value+(index<2?-90:90));
-      const focused = Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]) > 250;
+      const bounds = (clipped || record.bounds)?.map((value,index)=>value+(index<2?-90:90));
+      const focused = bounds && Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]) > 250;
       const [x, y] = clipped ? [(clipped[0]+clipped[2])/2, (clipped[1]+clipped[3])/2] : record.xy;
       fitOverview = false;
       frame(focused ? bounds : [x-130,y-130,x+130,y+130]);
@@ -545,6 +592,11 @@
     return record.church ? record.place + ' · ' + record.church : record.place;
   }
 
+  const parishMembers = new Map(parishes.map(record => [record, (record.directory?.members ?? []).map(name => {
+    const place = places.find(p => p.parish1914 === record.id && p.member1914 === name);
+    const label = place ? place.title + ' · ' + name : name;
+    return {label, place, search: normalize([label, ...(place?.aliases ?? [])].join(' '))};
+  })]));
   const parishDescriptions = new Map(parishes.map(record => [record, normalize([
     parishTitle(record), ...record.names, ...record.volosts, ...record.counties,
     record.directory?.parish, record.directory?.temple
@@ -561,8 +613,8 @@
       if (!missing.length) {
         parishMatches.push(record);
       } else {
-        const members = record.directory?.members.filter(name => missing.every(token => normalize(name).includes(token)));
-        if (members?.length) memberMatches.set(record, members);
+        const members = parishMembers.get(record).filter(member => missing.every(token => member.search.includes(token)));
+        if (members.length) memberMatches.set(record, members.map(member => member.label));
       }
     }
     // Сначала показываем сами приходы, затем совпадения по входившим в них селениям.
@@ -669,6 +721,9 @@
         const places = make('details', '', undefined, body);
         make('summary', '', 'Селения прихода в 1914 г. (' + members.length + ')', places);
         make('p', 'atlas-detail-note', members.join(' · '), places);
+        for (const {place} of parishMembers.get(record)) {
+          if (place) linkedRecord(make('div', 'atlas-detail-links', undefined, body), place.key, 'На карте · ' + place.title);
+        }
       }
     }
     if (!record.xy) make('p', 'atlas-detail-note', 'Местоположение уточняется.', body);
@@ -761,7 +816,7 @@
 
   const plotDescriptions = new Map(sorted.map(record => [record, normalize([
     record.title, record.entry, record.village, record.settlements?.flatMap(place => place.names).join(' '),
-    record.near, record.aliases, record.society, record.volost, record.county + ' уезд',
+    record.near, record.aliases, record.location, record.society, record.volost, record.county + ' уезд',
     record.groupMembers?.map(member => member.title).join(' '),
     ...(record.sourceSheets ?? [record.sheet]).map(sheet => data.sheetNames[sheet])
   ].join(' '))]));
@@ -797,13 +852,17 @@
       button.dataset.pick = record.key;
       button.setAttribute('aria-pressed',String(record.key === pinned));
       make('span','atlas-row-name',record.title,button);
-      make('span','atlas-row-num','№ '+record.num,button);
+      make('span','atlas-row-num',record.placeType || '№ '+record.num,button);
+      if (record.placeType) {
+        make('span','atlas-row-alias',[record.aliases.join(', '), record.location].join(' · '),button);
+        continue;
+      }
       const sub = record.featured && record.entry ? record.entry : record.village || record.volost;
       const earlyMatch = record.earlyNumbers?.find(({number}) => tokens.includes(String(number)));
       const earlyLabel = earlyMatch && `№ ${earlyMatch.number} · ${data.earlyNumberSources[earlyMatch.source].label}`;
       make('span','atlas-row-alias',[sub,record.county ? record.county + ' уезд' : data.sheetNames[record.sheet],earlyLabel].filter(Boolean).join(' · '),button);
     }
-    if (!matches.length) make('p','atlas-empty','Участки не найдены.',items);
+    if (!matches.length) make('p','atlas-empty','Участки и селения не найдены.',items);
     list.replaceChildren(items);
     list.scrollTop = 0;
     show();
@@ -910,5 +969,7 @@
   resize.observe(map);
   renderIndex();
   sizeMap();
+  const initialPlace = places.find(place => '#' + place.key === location.hash);
+  if (initialPlace) pick(initialPlace.key, true);
 })();
 

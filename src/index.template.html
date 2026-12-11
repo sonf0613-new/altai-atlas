@@ -42,7 +42,7 @@
           <path class="atlas-region-line" />
         </svg>
         <div class="atlas-labels" aria-hidden="true"></div>
-        <div class="atlas-pins" aria-label="Положения участков"></div>
+        <div class="atlas-pins" aria-label="Положения участков и селений"></div>
         <div class="atlas-pins atlas-parish-pins" aria-label="Положения приходов" hidden></div>
         <div class="atlas-map-controls">
           <button class="btn" type="button" data-zoom="1" aria-label="Приблизить карту">+</button>
@@ -66,6 +66,7 @@
           <span><i class="plot-key"></i>Граница участка</span>
           <span><i class="plot-key atlas-uncertain-key"></i>Предположительный контур</span>
           <span><i class="point-key"></i>Положение участка</span>
+          <span><i class="place-key"></i>Историческое селение</span>
           <span><i class="region-key"></i>Граница края</span>
         </div>
       </div>
@@ -73,10 +74,10 @@
     <aside class="atlas-side" aria-label="Указатель карты">
       <div class="atlas-detail card" hidden></div>
       <div class="atlas-index">
-        <div class="atlas-index-head"><h2>Участки</h2><output class="atlas-count"></output></div>
+        <div class="atlas-index-head"><h2>Участки и селения</h2><output class="atlas-count"></output></div>
         <label class="atlas-search-label" for="altai-search">Название, селение или номер</label>
         <input id="altai-search" class="form-control" type="search" placeholder="Например, 443 или Суетка" autocomplete="off">
-        <div class="atlas-list" aria-label="Найденные участки"></div>
+        <div class="atlas-list" aria-label="Найденные участки и селения"></div>
       </div>
       <div id="altai-parish-index" class="atlas-index" hidden>
         <div class="atlas-index-head"><h2>Приходы</h2><output class="atlas-count" for="altai-parish-search"></output></div>
